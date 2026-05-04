@@ -89,11 +89,11 @@ endif()
 
 # Copy the native assets provided by the build.dart from all packages.
 set(NATIVE_ASSETS_DIR "${PROJECT_BUILD_DIR}native_assets/windows/")
-file(MAKE_DIRECTORY "${NATIVE_ASSETS_DIR}")
-install(DIRECTORY "${NATIVE_ASSETS_DIR}"
-   DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"
-   COMPONENT Runtime
-   OPTIONAL)
+install(CODE "
+  file(MAKE_DIRECTORY \"${NATIVE_ASSETS_DIR}\")
+  file(INSTALL DESTINATION \"${INSTALL_BUNDLE_LIB_DIR}\"
+    TYPE DIRECTORY FILES \"${NATIVE_ASSETS_DIR}\")
+" COMPONENT Runtime)
 
 # Fully re-copy the assets directory on each build to avoid having stale files
 # from a previous install.
