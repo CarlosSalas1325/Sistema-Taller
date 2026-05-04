@@ -16,7 +16,7 @@ void main() async {
     minimumSize: Size(1024, 680),
     center: true,
     title: 'Sistema Taller — Muelles, Mofles y Suspensiones',
-    backgroundColor: Color(0xFF0F0F23),
+    backgroundColor: Color(0xFF0D0D0D),
   );
   await windowManager.waitUntilReadyToShow(windowOptions, () async {
     await windowManager.show();
