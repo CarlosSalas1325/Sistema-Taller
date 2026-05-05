@@ -29,9 +29,25 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
   final _stockCtrl = TextEditingController(text: '0');
   final _minStockCtrl = TextEditingController(text: '5');
   final _unitCtrl = TextEditingController(text: 'pza');
+
+  // Spring measurement controllers
+  final _lengthCtrl = TextEditingController();
+  final _diameterCtrl = TextEditingController();
+  final _coilDiameterCtrl = TextEditingController();
+  final _loadKgCtrl = TextEditingController();
+  String _springPosition = 'ambas';
+
   int? _selectedCategoryId;
+  String? _selectedCategoryName;
+  String _condition = 'nuevo'; // 'nuevo' | 'usado'
   bool _isActive = true;
   bool _loading = false;
+
+  // ID of existing SpringMeasurement record (when editing)
+  int? _existingSpringMeasurementId;
+
+  bool get _isMuelles =>
+      _selectedCategoryName?.toLowerCase().contains('muelle') ?? false;
 
   @override
   void initState() {
@@ -47,6 +63,16 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
           ..where((p) => p.id.equals(widget.productId!)))
         .getSingleOrNull();
     if (product != null && mounted) {
+      // Load category name for Muelles check
+      final cat = await (db.select(db.categories)
+            ..where((c) => c.id.equals(product.categoryId)))
+          .getSingleOrNull();
+
+      // Load spring measurements if any
+      final sm = await (db.select(db.springMeasurements)
+            ..where((s) => s.productId.equals(product.id)))
+          .getSingleOrNull();
+
       setState(() {
         _codeCtrl.text = product.code;
         _nameCtrl.text = product.name;
@@ -56,9 +82,42 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
         _minStockCtrl.text = product.minStock.toString();
         _unitCtrl.text = product.unit;
         _selectedCategoryId = product.categoryId;
+        _selectedCategoryName = cat?.name;
+        _condition = product.condition;
         _isActive = product.isActive;
+
+        if (sm != null) {
+          _existingSpringMeasurementId = sm.id;
+          _lengthCtrl.text = sm.lengthMm.toStringAsFixed(1);
+          _diameterCtrl.text = sm.diameterMm.toStringAsFixed(1);
+          _coilDiameterCtrl.text =
+              sm.coilDiameterMm?.toStringAsFixed(1) ?? '';
+          _loadKgCtrl.text = sm.loadKg?.toStringAsFixed(1) ?? '';
+          _springPosition = sm.position;
+        }
       });
     }
+  }
+
+  /// Generates a unique code for used products: US-YYYYMMDD-NNN
+  Future<String> _generateUsedCode(AppDatabase db) async {
+    final now = DateTime.now();
+    final prefix =
+        'US-${now.year}${now.month.toString().padLeft(2, '0')}${now.day.toString().padLeft(2, '0')}';
+
+    // Find the highest serial for today
+    final allProducts = await db.select(db.products).get();
+    final existing = allProducts.where((p) => p.code.startsWith('$prefix-')).toList();
+
+    int maxSerial = 0;
+    for (final p in existing) {
+      final parts = p.code.split('-');
+      if (parts.length == 3) {
+        final n = int.tryParse(parts[2]);
+        if (n != null && n > maxSerial) maxSerial = n;
+      }
+    }
+    return '$prefix-${(maxSerial + 1).toString().padLeft(3, '0')}';
   }
 
   Future<void> _save() async {
@@ -69,32 +128,84 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
       );
       return;
     }
+    // If Muelles: validate required measurements
+    if (_isMuelles) {
+      if (_lengthCtrl.text.trim().isEmpty ||
+          _diameterCtrl.text.trim().isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+              content:
+                  Text('Medidas requeridas: Largo y Diámetro exterior')),
+        );
+        return;
+      }
+    }
+
     setState(() => _loading = true);
     final db = ref.read(databaseProvider);
     try {
+      // Auto-generate code for used products if left blank
+      String code = _codeCtrl.text.trim();
+      if (_condition == 'usado' && code.isEmpty) {
+        code = await _generateUsedCode(db);
+      }
+
       final companion = ProductsCompanion(
-        code: Value(_codeCtrl.text.trim()),
+        code: Value(code),
         name: Value(_nameCtrl.text.trim()),
         categoryId: Value(_selectedCategoryId!),
-        purchasePrice: Value(double.parse(_purchasePriceCtrl.text)),
+        purchasePrice: Value(double.tryParse(_purchasePriceCtrl.text) ?? 0.0),
         salePrice: Value(double.parse(_salePriceCtrl.text)),
         stock: Value(int.parse(_stockCtrl.text)),
         minStock: Value(int.parse(_minStockCtrl.text)),
         unit: Value(_unitCtrl.text.trim()),
+        condition: Value(_condition),
         isActive: Value(_isActive),
       );
 
+      int productId;
       if (widget.productId == null) {
-        await db.into(db.products).insert(companion);
+        productId = await db.into(db.products).insert(companion);
       } else {
         await (db.update(db.products)
               ..where((p) => p.id.equals(widget.productId!)))
             .write(companion);
+        productId = widget.productId!;
       }
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Producto guardado')),
+
+      // Save/update spring measurements
+      if (_isMuelles &&
+          _lengthCtrl.text.isNotEmpty &&
+          _diameterCtrl.text.isNotEmpty) {
+        final smCompanion = SpringMeasurementsCompanion(
+          productId: Value(productId),
+          lengthMm: Value(double.parse(_lengthCtrl.text)),
+          diameterMm: Value(double.parse(_diameterCtrl.text)),
+          coilDiameterMm: Value(_coilDiameterCtrl.text.isNotEmpty
+              ? double.tryParse(_coilDiameterCtrl.text)
+              : null),
+          loadKg: Value(_loadKgCtrl.text.isNotEmpty
+              ? double.tryParse(_loadKgCtrl.text)
+              : null),
+          position: Value(_springPosition),
         );
+
+        if (_existingSpringMeasurementId != null) {
+          await (db.update(db.springMeasurements)
+                ..where((s) =>
+                    s.id.equals(_existingSpringMeasurementId!)))
+              .write(smCompanion);
+        } else {
+          await db.into(db.springMeasurements).insert(smCompanion);
+        }
+      }
+
+      if (mounted) {
+        final msg = (_condition == 'usado' && _codeCtrl.text.trim().isEmpty)
+            ? 'Producto guardado (código: $code)'
+            : 'Producto guardado';
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(msg)));
         context.go('/inventory');
       }
     } catch (e) {
@@ -117,6 +228,10 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
     _stockCtrl.dispose();
     _minStockCtrl.dispose();
     _unitCtrl.dispose();
+    _lengthCtrl.dispose();
+    _diameterCtrl.dispose();
+    _coilDiameterCtrl.dispose();
+    _loadKgCtrl.dispose();
     super.dispose();
   }
 
@@ -143,6 +258,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  // ── Información del producto ──────────────────────────
                   Card(
                     child: Padding(
                       padding: const EdgeInsets.all(24),
@@ -150,19 +266,60 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text('Información del producto',
-                              style: Theme.of(context).textTheme.titleMedium),
+                              style:
+                                  Theme.of(context).textTheme.titleMedium),
                           const SizedBox(height: 20),
+
+                          // Condition selector
+                          Row(
+                            children: [
+                              const Text('Condición:',
+                                  style: TextStyle(color: Colors.white70)),
+                              const SizedBox(width: 16),
+                              ChoiceChip(
+                                label: const Text('Nuevo'),
+                                selected: _condition == 'nuevo',
+                                onSelected: (_) =>
+                                    setState(() => _condition = 'nuevo'),
+                                selectedColor: Colors.green.withOpacity(0.3),
+                              ),
+                              const SizedBox(width: 8),
+                              ChoiceChip(
+                                label: const Text('Usado'),
+                                selected: _condition == 'usado',
+                                onSelected: (_) =>
+                                    setState(() => _condition = 'usado'),
+                                selectedColor:
+                                    Colors.orange.withOpacity(0.3),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 20),
+
+                          // Code + Unit
                           Row(children: [
                             Expanded(
                               child: TextFormField(
                                 controller: _codeCtrl,
-                                decoration: const InputDecoration(
-                                  labelText: 'Código *',
-                                  prefixIcon: Icon(Icons.qr_code),
+                                decoration: InputDecoration(
+                                  labelText: _condition == 'usado'
+                                      ? 'Código (opcional)'
+                                      : 'Código *',
+                                  prefixIcon: const Icon(Icons.qr_code),
+                                  helperText: _condition == 'usado'
+                                      ? 'Se genera automáticamente si se deja vacío'
+                                      : null,
+                                  helperStyle: const TextStyle(
+                                      fontSize: 11,
+                                      color: Colors.orange),
                                 ),
-                                validator: (v) => (v == null || v.isEmpty)
-                                    ? 'Requerido'
-                                    : null,
+                                validator: (v) {
+                                  if (_condition == 'nuevo' &&
+                                      (v == null || v.isEmpty)) {
+                                    return 'Requerido';
+                                  }
+                                  return null;
+                                },
                               ),
                             ),
                             const SizedBox(width: 16),
@@ -181,15 +338,16 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
                             controller: _nameCtrl,
                             decoration: const InputDecoration(
                               labelText: 'Nombre del producto *',
-                              prefixIcon: Icon(Icons.inventory_2_outlined),
+                              prefixIcon:
+                                  Icon(Icons.inventory_2_outlined),
                             ),
-                            validator: (v) => (v == null || v.isEmpty)
-                                ? 'Requerido'
-                                : null,
+                            validator: (v) =>
+                                (v == null || v.isEmpty) ? 'Requerido' : null,
                           ),
                           const SizedBox(height: 16),
                           categoriesAsync.when(
-                            loading: () => const LinearProgressIndicator(),
+                            loading: () =>
+                                const LinearProgressIndicator(),
                             error: (e, _) => Text('Error: $e'),
                             data: (cats) => DropdownButtonFormField<int>(
                               value: _selectedCategoryId,
@@ -201,13 +359,20 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
                                   .map((c) => DropdownMenuItem(
                                       value: c.id, child: Text(c.name)))
                                   .toList(),
-                              onChanged: (v) =>
-                                  setState(() => _selectedCategoryId = v),
+                              onChanged: (v) {
+                                final cat =
+                                    cats.where((c) => c.id == v).firstOrNull;
+                                setState(() {
+                                  _selectedCategoryId = v;
+                                  _selectedCategoryName = cat?.name;
+                                });
+                              },
                             ),
                           ),
                           const SizedBox(height: 24),
                           Text('Precios y stock',
-                              style: Theme.of(context).textTheme.titleMedium),
+                              style:
+                                  Theme.of(context).textTheme.titleMedium),
                           const SizedBox(height: 16),
                           Row(children: [
                             Expanded(
@@ -277,7 +442,8 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
                           const SizedBox(height: 16),
                           SwitchListTile(
                             value: _isActive,
-                            onChanged: (v) => setState(() => _isActive = v),
+                            onChanged: (v) =>
+                                setState(() => _isActive = v),
                             title: const Text('Producto activo'),
                             contentPadding: EdgeInsets.zero,
                           ),
@@ -285,6 +451,153 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
                       ),
                     ),
                   ),
+
+                  // ── Medidas de Muelle (visible sólo si categoría = Muelles) ──
+                  if (_isMuelles) ...[
+                    const SizedBox(height: 16),
+                    Card(
+                      color: const Color(0xFF1A1A2E),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
+                        side: const BorderSide(
+                            color: Colors.deepOrangeAccent, width: 1),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(children: [
+                              const Icon(Icons.straighten,
+                                  color: Colors.deepOrangeAccent, size: 20),
+                              const SizedBox(width: 8),
+                              Text('Medidas del muelle',
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .titleMedium
+                                      ?.copyWith(
+                                          color: Colors.deepOrangeAccent)),
+                            ]),
+                            const SizedBox(height: 8),
+                            const Text(
+                                'Estas medidas permiten búsqueda por compatibilidad dimensional.',
+                                style: TextStyle(
+                                    fontSize: 12, color: Colors.white54)),
+                            const SizedBox(height: 20),
+
+                            // Largo y Diámetro exterior (requeridos)
+                            Row(children: [
+                              Expanded(
+                                child: TextFormField(
+                                  controller: _lengthCtrl,
+                                  decoration: const InputDecoration(
+                                    labelText: 'Largo (mm) *',
+                                    prefixIcon: Icon(Icons.height),
+                                    suffixText: 'mm',
+                                  ),
+                                  keyboardType:
+                                      const TextInputType.numberWithOptions(
+                                          decimal: true),
+                                  inputFormatters: [
+                                    FilteringTextInputFormatter.allow(
+                                        RegExp(r'^\d+\.?\d{0,1}'))
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 16),
+                              Expanded(
+                                child: TextFormField(
+                                  controller: _diameterCtrl,
+                                  decoration: const InputDecoration(
+                                    labelText: 'Diámetro exterior (mm) *',
+                                    prefixIcon: Icon(Icons.radio_button_unchecked),
+                                    suffixText: 'mm',
+                                  ),
+                                  keyboardType:
+                                      const TextInputType.numberWithOptions(
+                                          decimal: true),
+                                  inputFormatters: [
+                                    FilteringTextInputFormatter.allow(
+                                        RegExp(r'^\d+\.?\d{0,1}'))
+                                  ],
+                                ),
+                              ),
+                            ]),
+                            const SizedBox(height: 16),
+
+                            // Diámetro espira y Carga (opcionales)
+                            Row(children: [
+                              Expanded(
+                                child: TextFormField(
+                                  controller: _coilDiameterCtrl,
+                                  decoration: const InputDecoration(
+                                    labelText: 'Diámetro espira (mm)',
+                                    suffixText: 'mm',
+                                    helperText: 'Opcional',
+                                  ),
+                                  keyboardType:
+                                      const TextInputType.numberWithOptions(
+                                          decimal: true),
+                                  inputFormatters: [
+                                    FilteringTextInputFormatter.allow(
+                                        RegExp(r'^\d+\.?\d{0,1}'))
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 16),
+                              Expanded(
+                                child: TextFormField(
+                                  controller: _loadKgCtrl,
+                                  decoration: const InputDecoration(
+                                    labelText: 'Carga máx. (kg)',
+                                    suffixText: 'kg',
+                                    helperText: 'Opcional',
+                                  ),
+                                  keyboardType:
+                                      const TextInputType.numberWithOptions(
+                                          decimal: true),
+                                  inputFormatters: [
+                                    FilteringTextInputFormatter.allow(
+                                        RegExp(r'^\d+\.?\d{0,1}'))
+                                  ],
+                                ),
+                              ),
+                            ]),
+                            const SizedBox(height: 16),
+
+                            // Posición
+                            Row(children: [
+                              const Text('Posición:',
+                                  style:
+                                      TextStyle(color: Colors.white70)),
+                              const SizedBox(width: 16),
+                              ChoiceChip(
+                                label: const Text('Delantera'),
+                                selected: _springPosition == 'delantera',
+                                onSelected: (_) => setState(
+                                    () => _springPosition = 'delantera'),
+                              ),
+                              const SizedBox(width: 8),
+                              ChoiceChip(
+                                label: const Text('Trasera'),
+                                selected: _springPosition == 'trasera',
+                                onSelected: (_) => setState(
+                                    () => _springPosition = 'trasera'),
+                              ),
+                              const SizedBox(width: 8),
+                              ChoiceChip(
+                                label: const Text('Ambas'),
+                                selected: _springPosition == 'ambas',
+                                onSelected: (_) => setState(
+                                    () => _springPosition = 'ambas'),
+                              ),
+                            ]),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+
                   const SizedBox(height: 16),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.end,
@@ -300,11 +613,12 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
                             ? const SizedBox(
                                 width: 16,
                                 height: 16,
-                                child:
-                                    CircularProgressIndicator(strokeWidth: 2),
+                                child: CircularProgressIndicator(
+                                    strokeWidth: 2),
                               )
                             : const Icon(Icons.save_outlined),
-                        label: Text(isEditing ? 'Guardar cambios' : 'Crear producto'),
+                        label: Text(
+                            isEditing ? 'Guardar cambios' : 'Crear producto'),
                       ),
                     ],
                   ),

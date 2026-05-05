@@ -56,6 +56,16 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
           ),
           const SizedBox(width: 8),
           ElevatedButton.icon(
+            onPressed: () => context.go('/inventory/used-intake'),
+            icon: const Icon(Icons.recycling, size: 18),
+            label: const Text('Muelle Usado'),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.orange.withOpacity(0.85),
+              foregroundColor: Colors.black,
+            ),
+          ),
+          const SizedBox(width: 8),
+          ElevatedButton.icon(
             onPressed: () => context.go('/inventory/new'),
             icon: const Icon(Icons.add, size: 18),
             label: const Text('Nuevo Producto'),
@@ -113,10 +123,30 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
                           final p = r.product;
                           final isLow = p.stock <= p.minStock;
                           return DataRow(cells: [
-                            DataCell(Text(p.code,
-                                style: const TextStyle(
-                                    fontFamily: 'monospace',
-                                    color: Colors.white60))),
+                            DataCell(Row(children: [
+                              Text(p.code,
+                                  style: const TextStyle(
+                                      fontFamily: 'monospace',
+                                      color: Colors.white60)),
+                              if (p.condition == 'usado') ...[
+                                const SizedBox(width: 6),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 6, vertical: 1),
+                                  decoration: BoxDecoration(
+                                    color: Colors.orange.withOpacity(0.2),
+                                    borderRadius: BorderRadius.circular(4),
+                                    border: Border.all(
+                                        color: Colors.orange, width: 0.5),
+                                  ),
+                                  child: const Text('USADO',
+                                      style: TextStyle(
+                                          fontSize: 9,
+                                          color: Colors.orange,
+                                          fontWeight: FontWeight.bold)),
+                                ),
+                              ],
+                            ])),
                             DataCell(Text(p.name)),
                             DataCell(Text(r.category?.name ?? '—',
                                 style: const TextStyle(

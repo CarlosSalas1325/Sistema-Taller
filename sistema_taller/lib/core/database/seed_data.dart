@@ -6,7 +6,11 @@ import 'dart:convert';
 Future<void> seedDatabase(AppDatabase db) async {
   // Only seed if users table is empty
   final existingUsers = await db.select(db.users).get();
-  if (existingUsers.isNotEmpty) return;
+  if (existingUsers.isNotEmpty) {
+    // DB already has data — but seed spring measurements if missing
+    await _seedSpringMeasurementsIfEmpty(db);
+    return;
+  }
 
   // ─── Usuarios ──────────────────────────────────────────────────────────
   await db.into(db.users).insert(UsersCompanion.insert(
@@ -133,6 +137,31 @@ Future<void> seedDatabase(AppDatabase db) async {
         ));
   }
 
+  // ─── Medidas de muelles ────────────────────────────────────────────────
+  // Medidas reales aproximadas para pruebas de compatibilidad dimensional
+  final springMeasureData = [
+    (code: 'MUE-001', lengthMm: 320.0, diameterMm: 55.0, coilDiameterMm: 14.0, loadKg: 450.0, position: 'delantera'),
+    (code: 'MUE-002', lengthMm: 278.0, diameterMm: 47.0, coilDiameterMm: 12.0, loadKg: 370.0, position: 'trasera'),
+    (code: 'MUE-003', lengthMm: 308.0, diameterMm: 52.0, coilDiameterMm: 13.0, loadKg: 420.0, position: 'delantera'),
+    (code: 'MUE-004', lengthMm: 265.0, diameterMm: 45.0, coilDiameterMm: 11.0, loadKg: 355.0, position: 'trasera'),
+    (code: 'MUE-005', lengthMm: 385.0, diameterMm: 72.0, coilDiameterMm: 18.0, loadKg: 720.0, position: 'delantera'),
+  ];
+  for (final sm in springMeasureData) {
+    final pid = productIds[sm.code];
+    if (pid != null) {
+      await db.into(db.springMeasurements).insert(
+            SpringMeasurementsCompanion.insert(
+              productId: pid,
+              lengthMm: sm.lengthMm,
+              diameterMm: sm.diameterMm,
+              coilDiameterMm: Value(sm.coilDiameterMm),
+              loadKg: Value(sm.loadKg),
+              position: Value(sm.position),
+            ),
+          );
+    }
+  }
+
   // ─── Compatibilidad de piezas ──────────────────────────────────────────
   final compatibilities = [
     (productCode: 'MUE-001', vehicleKey: 'Toyota Corolla'),
@@ -168,4 +197,38 @@ String _hashPassword(String password) {
   final bytes = utf8.encode(password);
   final digest = sha256.convert(bytes);
   return digest.toString();
+}
+
+/// Inserta medidas de muelles para los productos del seed si la tabla está vacía.
+/// Se llama también cuando la DB ya existe (para DBs actualizadas a v2).
+Future<void> _seedSpringMeasurementsIfEmpty(AppDatabase db) async {
+  final existing = await db.select(db.springMeasurements).get();
+  if (existing.isNotEmpty) return;
+
+  // Medidas reales aproximadas por código de producto
+  final data = [
+    (code: 'MUE-001', lengthMm: 320.0, diameterMm: 55.0, coilDiameterMm: 14.0, loadKg: 450.0, position: 'delantera'),
+    (code: 'MUE-002', lengthMm: 278.0, diameterMm: 47.0, coilDiameterMm: 12.0, loadKg: 370.0, position: 'trasera'),
+    (code: 'MUE-003', lengthMm: 308.0, diameterMm: 52.0, coilDiameterMm: 13.0, loadKg: 420.0, position: 'delantera'),
+    (code: 'MUE-004', lengthMm: 265.0, diameterMm: 45.0, coilDiameterMm: 11.0, loadKg: 355.0, position: 'trasera'),
+    (code: 'MUE-005', lengthMm: 385.0, diameterMm: 72.0, coilDiameterMm: 18.0, loadKg: 720.0, position: 'delantera'),
+  ];
+
+  for (final sm in data) {
+    final products = await (db.select(db.products)
+          ..where((p) => p.code.equals(sm.code)))
+        .get();
+    if (products.isEmpty) continue;
+    final pid = products.first.id;
+    await db.into(db.springMeasurements).insert(
+          SpringMeasurementsCompanion.insert(
+            productId: pid,
+            lengthMm: sm.lengthMm,
+            diameterMm: sm.diameterMm,
+            coilDiameterMm: Value(sm.coilDiameterMm),
+            loadKg: Value(sm.loadKg),
+            position: Value(sm.position),
+          ),
+        );
+  }
 }

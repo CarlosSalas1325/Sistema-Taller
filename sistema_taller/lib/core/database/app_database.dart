@@ -33,6 +33,8 @@ class Products extends Table {
   IntColumn get stock => integer().withDefault(const Constant(0))();
   IntColumn get minStock => integer().withDefault(const Constant(5))();
   TextColumn get unit => text().withDefault(const Constant('pza'))();
+  // 'nuevo' | 'usado'
+  TextColumn get condition => text().withDefault(const Constant('nuevo'))();
   BoolColumn get isActive => boolean().withDefault(const Constant(true))();
   DateTimeColumn get createdAt =>
       dateTime().withDefault(currentDateAndTime)();
@@ -56,6 +58,38 @@ class PartsCompatibility extends Table {
   IntColumn get id => integer().autoIncrement()();
   IntColumn get productId => integer().references(Products, #id)();
   IntColumn get vehicleModelId => integer().references(VehicleModels, #id)();
+  TextColumn get notes => text().withDefault(const Constant(''))();
+  // true = compatibilidad determinada por coincidencia de medidas
+  BoolColumn get isMeasurementMatch =>
+      boolean().withDefault(const Constant(false))();
+}
+
+// Medidas físicas de una muelle (producto tipo Muelles)
+class SpringMeasurements extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get productId => integer().references(Products, #id)();
+  RealColumn get lengthMm => real()(); // largo en mm
+  RealColumn get diameterMm => real()(); // diámetro exterior en mm
+  RealColumn get coilDiameterMm =>
+      real().nullable()(); // diámetro del alambre (opcional)
+  RealColumn get loadKg => real().nullable()(); // carga en kg (opcional)
+  TextColumn get position =>
+      text().withDefault(const Constant('ambas'))(); // delantera|trasera|ambas
+  TextColumn get notes => text().withDefault(const Constant(''))();
+}
+
+// Especificaciones de muelle requeridas por un modelo de vehículo
+class VehicleSpringSpecs extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get vehicleModelId => integer().references(VehicleModels, #id)();
+  TextColumn get position =>
+      text().withDefault(const Constant('ambas'))(); // delantera|trasera|ambas
+  RealColumn get lengthMm => real()();
+  RealColumn get diameterMm => real()();
+  RealColumn get coilDiameterMm => real().nullable()();
+  RealColumn get loadKg => real().nullable()();
+  // Tolerancia en % para coincidencia de medidas (ej: 5 = ±5%)
+  RealColumn get tolerancePct => real().withDefault(const Constant(5.0))();
   TextColumn get notes => text().withDefault(const Constant(''))();
 }
 
@@ -159,6 +193,8 @@ class PurchaseOrderItems extends Table {
   VehicleBrands,
   VehicleModels,
   PartsCompatibility,
+  SpringMeasurements,
+  VehicleSpringSpecs,
   Services,
   Sales,
   SaleItems,
@@ -171,12 +207,23 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(_openConnection());
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
         onCreate: (m) async {
           await m.createAll();
+        },
+        onUpgrade: (m, from, to) async {
+          if (from < 2) {
+            // v2: condición de producto + tablas de medidas
+            await m.addColumn(
+                products, products.condition);
+            await m.createTable(springMeasurements);
+            await m.createTable(vehicleSpringSpecs);
+            await m.addColumn(
+                partsCompatibility, partsCompatibility.isMeasurementMatch);
+          }
         },
       );
 

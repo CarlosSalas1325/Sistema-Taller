@@ -9,6 +9,7 @@ import '../../features/inventory/screens/inventory_screen.dart';
 import '../../features/inventory/screens/product_form_screen.dart';
 import '../../features/inventory/screens/stock_movements_screen.dart';
 import '../../features/inventory/screens/purchase_order_screen.dart';
+import '../../features/inventory/screens/used_spring_intake_screen.dart';
 import '../../features/sales/screens/sales_history_screen.dart';
 import '../../features/sales/screens/pos_screen.dart';
 import '../../features/sales/screens/cobros_screen.dart';
@@ -67,6 +68,10 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: '/inventory/purchase-order',
             builder: (context, state) => const PurchaseOrderScreen(),
+          ),
+          GoRoute(
+            path: '/inventory/used-intake',
+            builder: (context, state) => const UsedSpringIntakeScreen(),
           ),
           GoRoute(
             path: '/sales',

@@ -832,6 +832,18 @@ class $ProductsTable extends Products with TableInfo<$ProductsTable, Product> {
     requiredDuringInsert: false,
     defaultValue: const Constant('pza'),
   );
+  static const VerificationMeta _conditionMeta = const VerificationMeta(
+    'condition',
+  );
+  @override
+  late final GeneratedColumn<String> condition = GeneratedColumn<String>(
+    'condition',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('nuevo'),
+  );
   static const VerificationMeta _isActiveMeta = const VerificationMeta(
     'isActive',
   );
@@ -870,6 +882,7 @@ class $ProductsTable extends Products with TableInfo<$ProductsTable, Product> {
     stock,
     minStock,
     unit,
+    condition,
     isActive,
     createdAt,
   ];
@@ -947,6 +960,12 @@ class $ProductsTable extends Products with TableInfo<$ProductsTable, Product> {
         unit.isAcceptableOrUnknown(data['unit']!, _unitMeta),
       );
     }
+    if (data.containsKey('condition')) {
+      context.handle(
+        _conditionMeta,
+        condition.isAcceptableOrUnknown(data['condition']!, _conditionMeta),
+      );
+    }
     if (data.containsKey('is_active')) {
       context.handle(
         _isActiveMeta,
@@ -1004,6 +1023,10 @@ class $ProductsTable extends Products with TableInfo<$ProductsTable, Product> {
         DriftSqlType.string,
         data['${effectivePrefix}unit'],
       )!,
+      condition: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}condition'],
+      )!,
       isActive: attachedDatabase.typeMapping.read(
         DriftSqlType.bool,
         data['${effectivePrefix}is_active'],
@@ -1031,6 +1054,7 @@ class Product extends DataClass implements Insertable<Product> {
   final int stock;
   final int minStock;
   final String unit;
+  final String condition;
   final bool isActive;
   final DateTime createdAt;
   const Product({
@@ -1043,6 +1067,7 @@ class Product extends DataClass implements Insertable<Product> {
     required this.stock,
     required this.minStock,
     required this.unit,
+    required this.condition,
     required this.isActive,
     required this.createdAt,
   });
@@ -1058,6 +1083,7 @@ class Product extends DataClass implements Insertable<Product> {
     map['stock'] = Variable<int>(stock);
     map['min_stock'] = Variable<int>(minStock);
     map['unit'] = Variable<String>(unit);
+    map['condition'] = Variable<String>(condition);
     map['is_active'] = Variable<bool>(isActive);
     map['created_at'] = Variable<DateTime>(createdAt);
     return map;
@@ -1074,6 +1100,7 @@ class Product extends DataClass implements Insertable<Product> {
       stock: Value(stock),
       minStock: Value(minStock),
       unit: Value(unit),
+      condition: Value(condition),
       isActive: Value(isActive),
       createdAt: Value(createdAt),
     );
@@ -1094,6 +1121,7 @@ class Product extends DataClass implements Insertable<Product> {
       stock: serializer.fromJson<int>(json['stock']),
       minStock: serializer.fromJson<int>(json['minStock']),
       unit: serializer.fromJson<String>(json['unit']),
+      condition: serializer.fromJson<String>(json['condition']),
       isActive: serializer.fromJson<bool>(json['isActive']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
     );
@@ -1111,6 +1139,7 @@ class Product extends DataClass implements Insertable<Product> {
       'stock': serializer.toJson<int>(stock),
       'minStock': serializer.toJson<int>(minStock),
       'unit': serializer.toJson<String>(unit),
+      'condition': serializer.toJson<String>(condition),
       'isActive': serializer.toJson<bool>(isActive),
       'createdAt': serializer.toJson<DateTime>(createdAt),
     };
@@ -1126,6 +1155,7 @@ class Product extends DataClass implements Insertable<Product> {
     int? stock,
     int? minStock,
     String? unit,
+    String? condition,
     bool? isActive,
     DateTime? createdAt,
   }) => Product(
@@ -1138,6 +1168,7 @@ class Product extends DataClass implements Insertable<Product> {
     stock: stock ?? this.stock,
     minStock: minStock ?? this.minStock,
     unit: unit ?? this.unit,
+    condition: condition ?? this.condition,
     isActive: isActive ?? this.isActive,
     createdAt: createdAt ?? this.createdAt,
   );
@@ -1156,6 +1187,7 @@ class Product extends DataClass implements Insertable<Product> {
       stock: data.stock.present ? data.stock.value : this.stock,
       minStock: data.minStock.present ? data.minStock.value : this.minStock,
       unit: data.unit.present ? data.unit.value : this.unit,
+      condition: data.condition.present ? data.condition.value : this.condition,
       isActive: data.isActive.present ? data.isActive.value : this.isActive,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
     );
@@ -1173,6 +1205,7 @@ class Product extends DataClass implements Insertable<Product> {
           ..write('stock: $stock, ')
           ..write('minStock: $minStock, ')
           ..write('unit: $unit, ')
+          ..write('condition: $condition, ')
           ..write('isActive: $isActive, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
@@ -1190,6 +1223,7 @@ class Product extends DataClass implements Insertable<Product> {
     stock,
     minStock,
     unit,
+    condition,
     isActive,
     createdAt,
   );
@@ -1206,6 +1240,7 @@ class Product extends DataClass implements Insertable<Product> {
           other.stock == this.stock &&
           other.minStock == this.minStock &&
           other.unit == this.unit &&
+          other.condition == this.condition &&
           other.isActive == this.isActive &&
           other.createdAt == this.createdAt);
 }
@@ -1220,6 +1255,7 @@ class ProductsCompanion extends UpdateCompanion<Product> {
   final Value<int> stock;
   final Value<int> minStock;
   final Value<String> unit;
+  final Value<String> condition;
   final Value<bool> isActive;
   final Value<DateTime> createdAt;
   const ProductsCompanion({
@@ -1232,6 +1268,7 @@ class ProductsCompanion extends UpdateCompanion<Product> {
     this.stock = const Value.absent(),
     this.minStock = const Value.absent(),
     this.unit = const Value.absent(),
+    this.condition = const Value.absent(),
     this.isActive = const Value.absent(),
     this.createdAt = const Value.absent(),
   });
@@ -1245,6 +1282,7 @@ class ProductsCompanion extends UpdateCompanion<Product> {
     this.stock = const Value.absent(),
     this.minStock = const Value.absent(),
     this.unit = const Value.absent(),
+    this.condition = const Value.absent(),
     this.isActive = const Value.absent(),
     this.createdAt = const Value.absent(),
   }) : code = Value(code),
@@ -1261,6 +1299,7 @@ class ProductsCompanion extends UpdateCompanion<Product> {
     Expression<int>? stock,
     Expression<int>? minStock,
     Expression<String>? unit,
+    Expression<String>? condition,
     Expression<bool>? isActive,
     Expression<DateTime>? createdAt,
   }) {
@@ -1274,6 +1313,7 @@ class ProductsCompanion extends UpdateCompanion<Product> {
       if (stock != null) 'stock': stock,
       if (minStock != null) 'min_stock': minStock,
       if (unit != null) 'unit': unit,
+      if (condition != null) 'condition': condition,
       if (isActive != null) 'is_active': isActive,
       if (createdAt != null) 'created_at': createdAt,
     });
@@ -1289,6 +1329,7 @@ class ProductsCompanion extends UpdateCompanion<Product> {
     Value<int>? stock,
     Value<int>? minStock,
     Value<String>? unit,
+    Value<String>? condition,
     Value<bool>? isActive,
     Value<DateTime>? createdAt,
   }) {
@@ -1302,6 +1343,7 @@ class ProductsCompanion extends UpdateCompanion<Product> {
       stock: stock ?? this.stock,
       minStock: minStock ?? this.minStock,
       unit: unit ?? this.unit,
+      condition: condition ?? this.condition,
       isActive: isActive ?? this.isActive,
       createdAt: createdAt ?? this.createdAt,
     );
@@ -1337,6 +1379,9 @@ class ProductsCompanion extends UpdateCompanion<Product> {
     if (unit.present) {
       map['unit'] = Variable<String>(unit.value);
     }
+    if (condition.present) {
+      map['condition'] = Variable<String>(condition.value);
+    }
     if (isActive.present) {
       map['is_active'] = Variable<bool>(isActive.value);
     }
@@ -1358,6 +1403,7 @@ class ProductsCompanion extends UpdateCompanion<Product> {
           ..write('stock: $stock, ')
           ..write('minStock: $minStock, ')
           ..write('unit: $unit, ')
+          ..write('condition: $condition, ')
           ..write('isActive: $isActive, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
@@ -2012,8 +2058,28 @@ class $PartsCompatibilityTable extends PartsCompatibility
     requiredDuringInsert: false,
     defaultValue: const Constant(''),
   );
+  static const VerificationMeta _isMeasurementMatchMeta =
+      const VerificationMeta('isMeasurementMatch');
   @override
-  List<GeneratedColumn> get $columns => [id, productId, vehicleModelId, notes];
+  late final GeneratedColumn<bool> isMeasurementMatch = GeneratedColumn<bool>(
+    'is_measurement_match',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_measurement_match" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    productId,
+    vehicleModelId,
+    notes,
+    isMeasurementMatch,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -2054,6 +2120,15 @@ class $PartsCompatibilityTable extends PartsCompatibility
         notes.isAcceptableOrUnknown(data['notes']!, _notesMeta),
       );
     }
+    if (data.containsKey('is_measurement_match')) {
+      context.handle(
+        _isMeasurementMatchMeta,
+        isMeasurementMatch.isAcceptableOrUnknown(
+          data['is_measurement_match']!,
+          _isMeasurementMatchMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -2079,6 +2154,10 @@ class $PartsCompatibilityTable extends PartsCompatibility
         DriftSqlType.string,
         data['${effectivePrefix}notes'],
       )!,
+      isMeasurementMatch: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_measurement_match'],
+      )!,
     );
   }
 
@@ -2094,11 +2173,13 @@ class PartsCompatibilityData extends DataClass
   final int productId;
   final int vehicleModelId;
   final String notes;
+  final bool isMeasurementMatch;
   const PartsCompatibilityData({
     required this.id,
     required this.productId,
     required this.vehicleModelId,
     required this.notes,
+    required this.isMeasurementMatch,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -2107,6 +2188,7 @@ class PartsCompatibilityData extends DataClass
     map['product_id'] = Variable<int>(productId);
     map['vehicle_model_id'] = Variable<int>(vehicleModelId);
     map['notes'] = Variable<String>(notes);
+    map['is_measurement_match'] = Variable<bool>(isMeasurementMatch);
     return map;
   }
 
@@ -2116,6 +2198,7 @@ class PartsCompatibilityData extends DataClass
       productId: Value(productId),
       vehicleModelId: Value(vehicleModelId),
       notes: Value(notes),
+      isMeasurementMatch: Value(isMeasurementMatch),
     );
   }
 
@@ -2129,6 +2212,7 @@ class PartsCompatibilityData extends DataClass
       productId: serializer.fromJson<int>(json['productId']),
       vehicleModelId: serializer.fromJson<int>(json['vehicleModelId']),
       notes: serializer.fromJson<String>(json['notes']),
+      isMeasurementMatch: serializer.fromJson<bool>(json['isMeasurementMatch']),
     );
   }
   @override
@@ -2139,6 +2223,7 @@ class PartsCompatibilityData extends DataClass
       'productId': serializer.toJson<int>(productId),
       'vehicleModelId': serializer.toJson<int>(vehicleModelId),
       'notes': serializer.toJson<String>(notes),
+      'isMeasurementMatch': serializer.toJson<bool>(isMeasurementMatch),
     };
   }
 
@@ -2147,11 +2232,13 @@ class PartsCompatibilityData extends DataClass
     int? productId,
     int? vehicleModelId,
     String? notes,
+    bool? isMeasurementMatch,
   }) => PartsCompatibilityData(
     id: id ?? this.id,
     productId: productId ?? this.productId,
     vehicleModelId: vehicleModelId ?? this.vehicleModelId,
     notes: notes ?? this.notes,
+    isMeasurementMatch: isMeasurementMatch ?? this.isMeasurementMatch,
   );
   PartsCompatibilityData copyWithCompanion(PartsCompatibilityCompanion data) {
     return PartsCompatibilityData(
@@ -2161,6 +2248,9 @@ class PartsCompatibilityData extends DataClass
           ? data.vehicleModelId.value
           : this.vehicleModelId,
       notes: data.notes.present ? data.notes.value : this.notes,
+      isMeasurementMatch: data.isMeasurementMatch.present
+          ? data.isMeasurementMatch.value
+          : this.isMeasurementMatch,
     );
   }
 
@@ -2170,13 +2260,15 @@ class PartsCompatibilityData extends DataClass
           ..write('id: $id, ')
           ..write('productId: $productId, ')
           ..write('vehicleModelId: $vehicleModelId, ')
-          ..write('notes: $notes')
+          ..write('notes: $notes, ')
+          ..write('isMeasurementMatch: $isMeasurementMatch')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, productId, vehicleModelId, notes);
+  int get hashCode =>
+      Object.hash(id, productId, vehicleModelId, notes, isMeasurementMatch);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -2184,7 +2276,8 @@ class PartsCompatibilityData extends DataClass
           other.id == this.id &&
           other.productId == this.productId &&
           other.vehicleModelId == this.vehicleModelId &&
-          other.notes == this.notes);
+          other.notes == this.notes &&
+          other.isMeasurementMatch == this.isMeasurementMatch);
 }
 
 class PartsCompatibilityCompanion
@@ -2193,17 +2286,20 @@ class PartsCompatibilityCompanion
   final Value<int> productId;
   final Value<int> vehicleModelId;
   final Value<String> notes;
+  final Value<bool> isMeasurementMatch;
   const PartsCompatibilityCompanion({
     this.id = const Value.absent(),
     this.productId = const Value.absent(),
     this.vehicleModelId = const Value.absent(),
     this.notes = const Value.absent(),
+    this.isMeasurementMatch = const Value.absent(),
   });
   PartsCompatibilityCompanion.insert({
     this.id = const Value.absent(),
     required int productId,
     required int vehicleModelId,
     this.notes = const Value.absent(),
+    this.isMeasurementMatch = const Value.absent(),
   }) : productId = Value(productId),
        vehicleModelId = Value(vehicleModelId);
   static Insertable<PartsCompatibilityData> custom({
@@ -2211,12 +2307,15 @@ class PartsCompatibilityCompanion
     Expression<int>? productId,
     Expression<int>? vehicleModelId,
     Expression<String>? notes,
+    Expression<bool>? isMeasurementMatch,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (productId != null) 'product_id': productId,
       if (vehicleModelId != null) 'vehicle_model_id': vehicleModelId,
       if (notes != null) 'notes': notes,
+      if (isMeasurementMatch != null)
+        'is_measurement_match': isMeasurementMatch,
     });
   }
 
@@ -2225,12 +2324,14 @@ class PartsCompatibilityCompanion
     Value<int>? productId,
     Value<int>? vehicleModelId,
     Value<String>? notes,
+    Value<bool>? isMeasurementMatch,
   }) {
     return PartsCompatibilityCompanion(
       id: id ?? this.id,
       productId: productId ?? this.productId,
       vehicleModelId: vehicleModelId ?? this.vehicleModelId,
       notes: notes ?? this.notes,
+      isMeasurementMatch: isMeasurementMatch ?? this.isMeasurementMatch,
     );
   }
 
@@ -2249,6 +2350,9 @@ class PartsCompatibilityCompanion
     if (notes.present) {
       map['notes'] = Variable<String>(notes.value);
     }
+    if (isMeasurementMatch.present) {
+      map['is_measurement_match'] = Variable<bool>(isMeasurementMatch.value);
+    }
     return map;
   }
 
@@ -2258,6 +2362,1081 @@ class PartsCompatibilityCompanion
           ..write('id: $id, ')
           ..write('productId: $productId, ')
           ..write('vehicleModelId: $vehicleModelId, ')
+          ..write('notes: $notes, ')
+          ..write('isMeasurementMatch: $isMeasurementMatch')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $SpringMeasurementsTable extends SpringMeasurements
+    with TableInfo<$SpringMeasurementsTable, SpringMeasurement> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SpringMeasurementsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _productIdMeta = const VerificationMeta(
+    'productId',
+  );
+  @override
+  late final GeneratedColumn<int> productId = GeneratedColumn<int>(
+    'product_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES products (id)',
+    ),
+  );
+  static const VerificationMeta _lengthMmMeta = const VerificationMeta(
+    'lengthMm',
+  );
+  @override
+  late final GeneratedColumn<double> lengthMm = GeneratedColumn<double>(
+    'length_mm',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _diameterMmMeta = const VerificationMeta(
+    'diameterMm',
+  );
+  @override
+  late final GeneratedColumn<double> diameterMm = GeneratedColumn<double>(
+    'diameter_mm',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _coilDiameterMmMeta = const VerificationMeta(
+    'coilDiameterMm',
+  );
+  @override
+  late final GeneratedColumn<double> coilDiameterMm = GeneratedColumn<double>(
+    'coil_diameter_mm',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _loadKgMeta = const VerificationMeta('loadKg');
+  @override
+  late final GeneratedColumn<double> loadKg = GeneratedColumn<double>(
+    'load_kg',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _positionMeta = const VerificationMeta(
+    'position',
+  );
+  @override
+  late final GeneratedColumn<String> position = GeneratedColumn<String>(
+    'position',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('ambas'),
+  );
+  static const VerificationMeta _notesMeta = const VerificationMeta('notes');
+  @override
+  late final GeneratedColumn<String> notes = GeneratedColumn<String>(
+    'notes',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    productId,
+    lengthMm,
+    diameterMm,
+    coilDiameterMm,
+    loadKg,
+    position,
+    notes,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'spring_measurements';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SpringMeasurement> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('product_id')) {
+      context.handle(
+        _productIdMeta,
+        productId.isAcceptableOrUnknown(data['product_id']!, _productIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_productIdMeta);
+    }
+    if (data.containsKey('length_mm')) {
+      context.handle(
+        _lengthMmMeta,
+        lengthMm.isAcceptableOrUnknown(data['length_mm']!, _lengthMmMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_lengthMmMeta);
+    }
+    if (data.containsKey('diameter_mm')) {
+      context.handle(
+        _diameterMmMeta,
+        diameterMm.isAcceptableOrUnknown(data['diameter_mm']!, _diameterMmMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_diameterMmMeta);
+    }
+    if (data.containsKey('coil_diameter_mm')) {
+      context.handle(
+        _coilDiameterMmMeta,
+        coilDiameterMm.isAcceptableOrUnknown(
+          data['coil_diameter_mm']!,
+          _coilDiameterMmMeta,
+        ),
+      );
+    }
+    if (data.containsKey('load_kg')) {
+      context.handle(
+        _loadKgMeta,
+        loadKg.isAcceptableOrUnknown(data['load_kg']!, _loadKgMeta),
+      );
+    }
+    if (data.containsKey('position')) {
+      context.handle(
+        _positionMeta,
+        position.isAcceptableOrUnknown(data['position']!, _positionMeta),
+      );
+    }
+    if (data.containsKey('notes')) {
+      context.handle(
+        _notesMeta,
+        notes.isAcceptableOrUnknown(data['notes']!, _notesMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  SpringMeasurement map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SpringMeasurement(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      productId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}product_id'],
+      )!,
+      lengthMm: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}length_mm'],
+      )!,
+      diameterMm: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}diameter_mm'],
+      )!,
+      coilDiameterMm: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}coil_diameter_mm'],
+      ),
+      loadKg: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}load_kg'],
+      ),
+      position: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}position'],
+      )!,
+      notes: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}notes'],
+      )!,
+    );
+  }
+
+  @override
+  $SpringMeasurementsTable createAlias(String alias) {
+    return $SpringMeasurementsTable(attachedDatabase, alias);
+  }
+}
+
+class SpringMeasurement extends DataClass
+    implements Insertable<SpringMeasurement> {
+  final int id;
+  final int productId;
+  final double lengthMm;
+  final double diameterMm;
+  final double? coilDiameterMm;
+  final double? loadKg;
+  final String position;
+  final String notes;
+  const SpringMeasurement({
+    required this.id,
+    required this.productId,
+    required this.lengthMm,
+    required this.diameterMm,
+    this.coilDiameterMm,
+    this.loadKg,
+    required this.position,
+    required this.notes,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['product_id'] = Variable<int>(productId);
+    map['length_mm'] = Variable<double>(lengthMm);
+    map['diameter_mm'] = Variable<double>(diameterMm);
+    if (!nullToAbsent || coilDiameterMm != null) {
+      map['coil_diameter_mm'] = Variable<double>(coilDiameterMm);
+    }
+    if (!nullToAbsent || loadKg != null) {
+      map['load_kg'] = Variable<double>(loadKg);
+    }
+    map['position'] = Variable<String>(position);
+    map['notes'] = Variable<String>(notes);
+    return map;
+  }
+
+  SpringMeasurementsCompanion toCompanion(bool nullToAbsent) {
+    return SpringMeasurementsCompanion(
+      id: Value(id),
+      productId: Value(productId),
+      lengthMm: Value(lengthMm),
+      diameterMm: Value(diameterMm),
+      coilDiameterMm: coilDiameterMm == null && nullToAbsent
+          ? const Value.absent()
+          : Value(coilDiameterMm),
+      loadKg: loadKg == null && nullToAbsent
+          ? const Value.absent()
+          : Value(loadKg),
+      position: Value(position),
+      notes: Value(notes),
+    );
+  }
+
+  factory SpringMeasurement.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SpringMeasurement(
+      id: serializer.fromJson<int>(json['id']),
+      productId: serializer.fromJson<int>(json['productId']),
+      lengthMm: serializer.fromJson<double>(json['lengthMm']),
+      diameterMm: serializer.fromJson<double>(json['diameterMm']),
+      coilDiameterMm: serializer.fromJson<double?>(json['coilDiameterMm']),
+      loadKg: serializer.fromJson<double?>(json['loadKg']),
+      position: serializer.fromJson<String>(json['position']),
+      notes: serializer.fromJson<String>(json['notes']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'productId': serializer.toJson<int>(productId),
+      'lengthMm': serializer.toJson<double>(lengthMm),
+      'diameterMm': serializer.toJson<double>(diameterMm),
+      'coilDiameterMm': serializer.toJson<double?>(coilDiameterMm),
+      'loadKg': serializer.toJson<double?>(loadKg),
+      'position': serializer.toJson<String>(position),
+      'notes': serializer.toJson<String>(notes),
+    };
+  }
+
+  SpringMeasurement copyWith({
+    int? id,
+    int? productId,
+    double? lengthMm,
+    double? diameterMm,
+    Value<double?> coilDiameterMm = const Value.absent(),
+    Value<double?> loadKg = const Value.absent(),
+    String? position,
+    String? notes,
+  }) => SpringMeasurement(
+    id: id ?? this.id,
+    productId: productId ?? this.productId,
+    lengthMm: lengthMm ?? this.lengthMm,
+    diameterMm: diameterMm ?? this.diameterMm,
+    coilDiameterMm: coilDiameterMm.present
+        ? coilDiameterMm.value
+        : this.coilDiameterMm,
+    loadKg: loadKg.present ? loadKg.value : this.loadKg,
+    position: position ?? this.position,
+    notes: notes ?? this.notes,
+  );
+  SpringMeasurement copyWithCompanion(SpringMeasurementsCompanion data) {
+    return SpringMeasurement(
+      id: data.id.present ? data.id.value : this.id,
+      productId: data.productId.present ? data.productId.value : this.productId,
+      lengthMm: data.lengthMm.present ? data.lengthMm.value : this.lengthMm,
+      diameterMm: data.diameterMm.present
+          ? data.diameterMm.value
+          : this.diameterMm,
+      coilDiameterMm: data.coilDiameterMm.present
+          ? data.coilDiameterMm.value
+          : this.coilDiameterMm,
+      loadKg: data.loadKg.present ? data.loadKg.value : this.loadKg,
+      position: data.position.present ? data.position.value : this.position,
+      notes: data.notes.present ? data.notes.value : this.notes,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SpringMeasurement(')
+          ..write('id: $id, ')
+          ..write('productId: $productId, ')
+          ..write('lengthMm: $lengthMm, ')
+          ..write('diameterMm: $diameterMm, ')
+          ..write('coilDiameterMm: $coilDiameterMm, ')
+          ..write('loadKg: $loadKg, ')
+          ..write('position: $position, ')
+          ..write('notes: $notes')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    productId,
+    lengthMm,
+    diameterMm,
+    coilDiameterMm,
+    loadKg,
+    position,
+    notes,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SpringMeasurement &&
+          other.id == this.id &&
+          other.productId == this.productId &&
+          other.lengthMm == this.lengthMm &&
+          other.diameterMm == this.diameterMm &&
+          other.coilDiameterMm == this.coilDiameterMm &&
+          other.loadKg == this.loadKg &&
+          other.position == this.position &&
+          other.notes == this.notes);
+}
+
+class SpringMeasurementsCompanion extends UpdateCompanion<SpringMeasurement> {
+  final Value<int> id;
+  final Value<int> productId;
+  final Value<double> lengthMm;
+  final Value<double> diameterMm;
+  final Value<double?> coilDiameterMm;
+  final Value<double?> loadKg;
+  final Value<String> position;
+  final Value<String> notes;
+  const SpringMeasurementsCompanion({
+    this.id = const Value.absent(),
+    this.productId = const Value.absent(),
+    this.lengthMm = const Value.absent(),
+    this.diameterMm = const Value.absent(),
+    this.coilDiameterMm = const Value.absent(),
+    this.loadKg = const Value.absent(),
+    this.position = const Value.absent(),
+    this.notes = const Value.absent(),
+  });
+  SpringMeasurementsCompanion.insert({
+    this.id = const Value.absent(),
+    required int productId,
+    required double lengthMm,
+    required double diameterMm,
+    this.coilDiameterMm = const Value.absent(),
+    this.loadKg = const Value.absent(),
+    this.position = const Value.absent(),
+    this.notes = const Value.absent(),
+  }) : productId = Value(productId),
+       lengthMm = Value(lengthMm),
+       diameterMm = Value(diameterMm);
+  static Insertable<SpringMeasurement> custom({
+    Expression<int>? id,
+    Expression<int>? productId,
+    Expression<double>? lengthMm,
+    Expression<double>? diameterMm,
+    Expression<double>? coilDiameterMm,
+    Expression<double>? loadKg,
+    Expression<String>? position,
+    Expression<String>? notes,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (productId != null) 'product_id': productId,
+      if (lengthMm != null) 'length_mm': lengthMm,
+      if (diameterMm != null) 'diameter_mm': diameterMm,
+      if (coilDiameterMm != null) 'coil_diameter_mm': coilDiameterMm,
+      if (loadKg != null) 'load_kg': loadKg,
+      if (position != null) 'position': position,
+      if (notes != null) 'notes': notes,
+    });
+  }
+
+  SpringMeasurementsCompanion copyWith({
+    Value<int>? id,
+    Value<int>? productId,
+    Value<double>? lengthMm,
+    Value<double>? diameterMm,
+    Value<double?>? coilDiameterMm,
+    Value<double?>? loadKg,
+    Value<String>? position,
+    Value<String>? notes,
+  }) {
+    return SpringMeasurementsCompanion(
+      id: id ?? this.id,
+      productId: productId ?? this.productId,
+      lengthMm: lengthMm ?? this.lengthMm,
+      diameterMm: diameterMm ?? this.diameterMm,
+      coilDiameterMm: coilDiameterMm ?? this.coilDiameterMm,
+      loadKg: loadKg ?? this.loadKg,
+      position: position ?? this.position,
+      notes: notes ?? this.notes,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (productId.present) {
+      map['product_id'] = Variable<int>(productId.value);
+    }
+    if (lengthMm.present) {
+      map['length_mm'] = Variable<double>(lengthMm.value);
+    }
+    if (diameterMm.present) {
+      map['diameter_mm'] = Variable<double>(diameterMm.value);
+    }
+    if (coilDiameterMm.present) {
+      map['coil_diameter_mm'] = Variable<double>(coilDiameterMm.value);
+    }
+    if (loadKg.present) {
+      map['load_kg'] = Variable<double>(loadKg.value);
+    }
+    if (position.present) {
+      map['position'] = Variable<String>(position.value);
+    }
+    if (notes.present) {
+      map['notes'] = Variable<String>(notes.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SpringMeasurementsCompanion(')
+          ..write('id: $id, ')
+          ..write('productId: $productId, ')
+          ..write('lengthMm: $lengthMm, ')
+          ..write('diameterMm: $diameterMm, ')
+          ..write('coilDiameterMm: $coilDiameterMm, ')
+          ..write('loadKg: $loadKg, ')
+          ..write('position: $position, ')
+          ..write('notes: $notes')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $VehicleSpringSpecsTable extends VehicleSpringSpecs
+    with TableInfo<$VehicleSpringSpecsTable, VehicleSpringSpec> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $VehicleSpringSpecsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _vehicleModelIdMeta = const VerificationMeta(
+    'vehicleModelId',
+  );
+  @override
+  late final GeneratedColumn<int> vehicleModelId = GeneratedColumn<int>(
+    'vehicle_model_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES vehicle_models (id)',
+    ),
+  );
+  static const VerificationMeta _positionMeta = const VerificationMeta(
+    'position',
+  );
+  @override
+  late final GeneratedColumn<String> position = GeneratedColumn<String>(
+    'position',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('ambas'),
+  );
+  static const VerificationMeta _lengthMmMeta = const VerificationMeta(
+    'lengthMm',
+  );
+  @override
+  late final GeneratedColumn<double> lengthMm = GeneratedColumn<double>(
+    'length_mm',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _diameterMmMeta = const VerificationMeta(
+    'diameterMm',
+  );
+  @override
+  late final GeneratedColumn<double> diameterMm = GeneratedColumn<double>(
+    'diameter_mm',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _coilDiameterMmMeta = const VerificationMeta(
+    'coilDiameterMm',
+  );
+  @override
+  late final GeneratedColumn<double> coilDiameterMm = GeneratedColumn<double>(
+    'coil_diameter_mm',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _loadKgMeta = const VerificationMeta('loadKg');
+  @override
+  late final GeneratedColumn<double> loadKg = GeneratedColumn<double>(
+    'load_kg',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _tolerancePctMeta = const VerificationMeta(
+    'tolerancePct',
+  );
+  @override
+  late final GeneratedColumn<double> tolerancePct = GeneratedColumn<double>(
+    'tolerance_pct',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(5.0),
+  );
+  static const VerificationMeta _notesMeta = const VerificationMeta('notes');
+  @override
+  late final GeneratedColumn<String> notes = GeneratedColumn<String>(
+    'notes',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    vehicleModelId,
+    position,
+    lengthMm,
+    diameterMm,
+    coilDiameterMm,
+    loadKg,
+    tolerancePct,
+    notes,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'vehicle_spring_specs';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<VehicleSpringSpec> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('vehicle_model_id')) {
+      context.handle(
+        _vehicleModelIdMeta,
+        vehicleModelId.isAcceptableOrUnknown(
+          data['vehicle_model_id']!,
+          _vehicleModelIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_vehicleModelIdMeta);
+    }
+    if (data.containsKey('position')) {
+      context.handle(
+        _positionMeta,
+        position.isAcceptableOrUnknown(data['position']!, _positionMeta),
+      );
+    }
+    if (data.containsKey('length_mm')) {
+      context.handle(
+        _lengthMmMeta,
+        lengthMm.isAcceptableOrUnknown(data['length_mm']!, _lengthMmMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_lengthMmMeta);
+    }
+    if (data.containsKey('diameter_mm')) {
+      context.handle(
+        _diameterMmMeta,
+        diameterMm.isAcceptableOrUnknown(data['diameter_mm']!, _diameterMmMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_diameterMmMeta);
+    }
+    if (data.containsKey('coil_diameter_mm')) {
+      context.handle(
+        _coilDiameterMmMeta,
+        coilDiameterMm.isAcceptableOrUnknown(
+          data['coil_diameter_mm']!,
+          _coilDiameterMmMeta,
+        ),
+      );
+    }
+    if (data.containsKey('load_kg')) {
+      context.handle(
+        _loadKgMeta,
+        loadKg.isAcceptableOrUnknown(data['load_kg']!, _loadKgMeta),
+      );
+    }
+    if (data.containsKey('tolerance_pct')) {
+      context.handle(
+        _tolerancePctMeta,
+        tolerancePct.isAcceptableOrUnknown(
+          data['tolerance_pct']!,
+          _tolerancePctMeta,
+        ),
+      );
+    }
+    if (data.containsKey('notes')) {
+      context.handle(
+        _notesMeta,
+        notes.isAcceptableOrUnknown(data['notes']!, _notesMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  VehicleSpringSpec map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return VehicleSpringSpec(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      vehicleModelId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}vehicle_model_id'],
+      )!,
+      position: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}position'],
+      )!,
+      lengthMm: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}length_mm'],
+      )!,
+      diameterMm: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}diameter_mm'],
+      )!,
+      coilDiameterMm: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}coil_diameter_mm'],
+      ),
+      loadKg: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}load_kg'],
+      ),
+      tolerancePct: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}tolerance_pct'],
+      )!,
+      notes: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}notes'],
+      )!,
+    );
+  }
+
+  @override
+  $VehicleSpringSpecsTable createAlias(String alias) {
+    return $VehicleSpringSpecsTable(attachedDatabase, alias);
+  }
+}
+
+class VehicleSpringSpec extends DataClass
+    implements Insertable<VehicleSpringSpec> {
+  final int id;
+  final int vehicleModelId;
+  final String position;
+  final double lengthMm;
+  final double diameterMm;
+  final double? coilDiameterMm;
+  final double? loadKg;
+  final double tolerancePct;
+  final String notes;
+  const VehicleSpringSpec({
+    required this.id,
+    required this.vehicleModelId,
+    required this.position,
+    required this.lengthMm,
+    required this.diameterMm,
+    this.coilDiameterMm,
+    this.loadKg,
+    required this.tolerancePct,
+    required this.notes,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['vehicle_model_id'] = Variable<int>(vehicleModelId);
+    map['position'] = Variable<String>(position);
+    map['length_mm'] = Variable<double>(lengthMm);
+    map['diameter_mm'] = Variable<double>(diameterMm);
+    if (!nullToAbsent || coilDiameterMm != null) {
+      map['coil_diameter_mm'] = Variable<double>(coilDiameterMm);
+    }
+    if (!nullToAbsent || loadKg != null) {
+      map['load_kg'] = Variable<double>(loadKg);
+    }
+    map['tolerance_pct'] = Variable<double>(tolerancePct);
+    map['notes'] = Variable<String>(notes);
+    return map;
+  }
+
+  VehicleSpringSpecsCompanion toCompanion(bool nullToAbsent) {
+    return VehicleSpringSpecsCompanion(
+      id: Value(id),
+      vehicleModelId: Value(vehicleModelId),
+      position: Value(position),
+      lengthMm: Value(lengthMm),
+      diameterMm: Value(diameterMm),
+      coilDiameterMm: coilDiameterMm == null && nullToAbsent
+          ? const Value.absent()
+          : Value(coilDiameterMm),
+      loadKg: loadKg == null && nullToAbsent
+          ? const Value.absent()
+          : Value(loadKg),
+      tolerancePct: Value(tolerancePct),
+      notes: Value(notes),
+    );
+  }
+
+  factory VehicleSpringSpec.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return VehicleSpringSpec(
+      id: serializer.fromJson<int>(json['id']),
+      vehicleModelId: serializer.fromJson<int>(json['vehicleModelId']),
+      position: serializer.fromJson<String>(json['position']),
+      lengthMm: serializer.fromJson<double>(json['lengthMm']),
+      diameterMm: serializer.fromJson<double>(json['diameterMm']),
+      coilDiameterMm: serializer.fromJson<double?>(json['coilDiameterMm']),
+      loadKg: serializer.fromJson<double?>(json['loadKg']),
+      tolerancePct: serializer.fromJson<double>(json['tolerancePct']),
+      notes: serializer.fromJson<String>(json['notes']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'vehicleModelId': serializer.toJson<int>(vehicleModelId),
+      'position': serializer.toJson<String>(position),
+      'lengthMm': serializer.toJson<double>(lengthMm),
+      'diameterMm': serializer.toJson<double>(diameterMm),
+      'coilDiameterMm': serializer.toJson<double?>(coilDiameterMm),
+      'loadKg': serializer.toJson<double?>(loadKg),
+      'tolerancePct': serializer.toJson<double>(tolerancePct),
+      'notes': serializer.toJson<String>(notes),
+    };
+  }
+
+  VehicleSpringSpec copyWith({
+    int? id,
+    int? vehicleModelId,
+    String? position,
+    double? lengthMm,
+    double? diameterMm,
+    Value<double?> coilDiameterMm = const Value.absent(),
+    Value<double?> loadKg = const Value.absent(),
+    double? tolerancePct,
+    String? notes,
+  }) => VehicleSpringSpec(
+    id: id ?? this.id,
+    vehicleModelId: vehicleModelId ?? this.vehicleModelId,
+    position: position ?? this.position,
+    lengthMm: lengthMm ?? this.lengthMm,
+    diameterMm: diameterMm ?? this.diameterMm,
+    coilDiameterMm: coilDiameterMm.present
+        ? coilDiameterMm.value
+        : this.coilDiameterMm,
+    loadKg: loadKg.present ? loadKg.value : this.loadKg,
+    tolerancePct: tolerancePct ?? this.tolerancePct,
+    notes: notes ?? this.notes,
+  );
+  VehicleSpringSpec copyWithCompanion(VehicleSpringSpecsCompanion data) {
+    return VehicleSpringSpec(
+      id: data.id.present ? data.id.value : this.id,
+      vehicleModelId: data.vehicleModelId.present
+          ? data.vehicleModelId.value
+          : this.vehicleModelId,
+      position: data.position.present ? data.position.value : this.position,
+      lengthMm: data.lengthMm.present ? data.lengthMm.value : this.lengthMm,
+      diameterMm: data.diameterMm.present
+          ? data.diameterMm.value
+          : this.diameterMm,
+      coilDiameterMm: data.coilDiameterMm.present
+          ? data.coilDiameterMm.value
+          : this.coilDiameterMm,
+      loadKg: data.loadKg.present ? data.loadKg.value : this.loadKg,
+      tolerancePct: data.tolerancePct.present
+          ? data.tolerancePct.value
+          : this.tolerancePct,
+      notes: data.notes.present ? data.notes.value : this.notes,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('VehicleSpringSpec(')
+          ..write('id: $id, ')
+          ..write('vehicleModelId: $vehicleModelId, ')
+          ..write('position: $position, ')
+          ..write('lengthMm: $lengthMm, ')
+          ..write('diameterMm: $diameterMm, ')
+          ..write('coilDiameterMm: $coilDiameterMm, ')
+          ..write('loadKg: $loadKg, ')
+          ..write('tolerancePct: $tolerancePct, ')
+          ..write('notes: $notes')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    vehicleModelId,
+    position,
+    lengthMm,
+    diameterMm,
+    coilDiameterMm,
+    loadKg,
+    tolerancePct,
+    notes,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is VehicleSpringSpec &&
+          other.id == this.id &&
+          other.vehicleModelId == this.vehicleModelId &&
+          other.position == this.position &&
+          other.lengthMm == this.lengthMm &&
+          other.diameterMm == this.diameterMm &&
+          other.coilDiameterMm == this.coilDiameterMm &&
+          other.loadKg == this.loadKg &&
+          other.tolerancePct == this.tolerancePct &&
+          other.notes == this.notes);
+}
+
+class VehicleSpringSpecsCompanion extends UpdateCompanion<VehicleSpringSpec> {
+  final Value<int> id;
+  final Value<int> vehicleModelId;
+  final Value<String> position;
+  final Value<double> lengthMm;
+  final Value<double> diameterMm;
+  final Value<double?> coilDiameterMm;
+  final Value<double?> loadKg;
+  final Value<double> tolerancePct;
+  final Value<String> notes;
+  const VehicleSpringSpecsCompanion({
+    this.id = const Value.absent(),
+    this.vehicleModelId = const Value.absent(),
+    this.position = const Value.absent(),
+    this.lengthMm = const Value.absent(),
+    this.diameterMm = const Value.absent(),
+    this.coilDiameterMm = const Value.absent(),
+    this.loadKg = const Value.absent(),
+    this.tolerancePct = const Value.absent(),
+    this.notes = const Value.absent(),
+  });
+  VehicleSpringSpecsCompanion.insert({
+    this.id = const Value.absent(),
+    required int vehicleModelId,
+    this.position = const Value.absent(),
+    required double lengthMm,
+    required double diameterMm,
+    this.coilDiameterMm = const Value.absent(),
+    this.loadKg = const Value.absent(),
+    this.tolerancePct = const Value.absent(),
+    this.notes = const Value.absent(),
+  }) : vehicleModelId = Value(vehicleModelId),
+       lengthMm = Value(lengthMm),
+       diameterMm = Value(diameterMm);
+  static Insertable<VehicleSpringSpec> custom({
+    Expression<int>? id,
+    Expression<int>? vehicleModelId,
+    Expression<String>? position,
+    Expression<double>? lengthMm,
+    Expression<double>? diameterMm,
+    Expression<double>? coilDiameterMm,
+    Expression<double>? loadKg,
+    Expression<double>? tolerancePct,
+    Expression<String>? notes,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (vehicleModelId != null) 'vehicle_model_id': vehicleModelId,
+      if (position != null) 'position': position,
+      if (lengthMm != null) 'length_mm': lengthMm,
+      if (diameterMm != null) 'diameter_mm': diameterMm,
+      if (coilDiameterMm != null) 'coil_diameter_mm': coilDiameterMm,
+      if (loadKg != null) 'load_kg': loadKg,
+      if (tolerancePct != null) 'tolerance_pct': tolerancePct,
+      if (notes != null) 'notes': notes,
+    });
+  }
+
+  VehicleSpringSpecsCompanion copyWith({
+    Value<int>? id,
+    Value<int>? vehicleModelId,
+    Value<String>? position,
+    Value<double>? lengthMm,
+    Value<double>? diameterMm,
+    Value<double?>? coilDiameterMm,
+    Value<double?>? loadKg,
+    Value<double>? tolerancePct,
+    Value<String>? notes,
+  }) {
+    return VehicleSpringSpecsCompanion(
+      id: id ?? this.id,
+      vehicleModelId: vehicleModelId ?? this.vehicleModelId,
+      position: position ?? this.position,
+      lengthMm: lengthMm ?? this.lengthMm,
+      diameterMm: diameterMm ?? this.diameterMm,
+      coilDiameterMm: coilDiameterMm ?? this.coilDiameterMm,
+      loadKg: loadKg ?? this.loadKg,
+      tolerancePct: tolerancePct ?? this.tolerancePct,
+      notes: notes ?? this.notes,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (vehicleModelId.present) {
+      map['vehicle_model_id'] = Variable<int>(vehicleModelId.value);
+    }
+    if (position.present) {
+      map['position'] = Variable<String>(position.value);
+    }
+    if (lengthMm.present) {
+      map['length_mm'] = Variable<double>(lengthMm.value);
+    }
+    if (diameterMm.present) {
+      map['diameter_mm'] = Variable<double>(diameterMm.value);
+    }
+    if (coilDiameterMm.present) {
+      map['coil_diameter_mm'] = Variable<double>(coilDiameterMm.value);
+    }
+    if (loadKg.present) {
+      map['load_kg'] = Variable<double>(loadKg.value);
+    }
+    if (tolerancePct.present) {
+      map['tolerance_pct'] = Variable<double>(tolerancePct.value);
+    }
+    if (notes.present) {
+      map['notes'] = Variable<String>(notes.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('VehicleSpringSpecsCompanion(')
+          ..write('id: $id, ')
+          ..write('vehicleModelId: $vehicleModelId, ')
+          ..write('position: $position, ')
+          ..write('lengthMm: $lengthMm, ')
+          ..write('diameterMm: $diameterMm, ')
+          ..write('coilDiameterMm: $coilDiameterMm, ')
+          ..write('loadKg: $loadKg, ')
+          ..write('tolerancePct: $tolerancePct, ')
           ..write('notes: $notes')
           ..write(')'))
         .toString();
@@ -5928,6 +7107,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $VehicleModelsTable vehicleModels = $VehicleModelsTable(this);
   late final $PartsCompatibilityTable partsCompatibility =
       $PartsCompatibilityTable(this);
+  late final $SpringMeasurementsTable springMeasurements =
+      $SpringMeasurementsTable(this);
+  late final $VehicleSpringSpecsTable vehicleSpringSpecs =
+      $VehicleSpringSpecsTable(this);
   late final $ServicesTable services = $ServicesTable(this);
   late final $SalesTable sales = $SalesTable(this);
   late final $SaleItemsTable saleItems = $SaleItemsTable(this);
@@ -5948,6 +7131,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     vehicleBrands,
     vehicleModels,
     partsCompatibility,
+    springMeasurements,
+    vehicleSpringSpecs,
     services,
     sales,
     saleItems,
@@ -6842,6 +8027,7 @@ typedef $$ProductsTableCreateCompanionBuilder =
       Value<int> stock,
       Value<int> minStock,
       Value<String> unit,
+      Value<String> condition,
       Value<bool> isActive,
       Value<DateTime> createdAt,
     });
@@ -6856,6 +8042,7 @@ typedef $$ProductsTableUpdateCompanionBuilder =
       Value<int> stock,
       Value<int> minStock,
       Value<String> unit,
+      Value<String> condition,
       Value<bool> isActive,
       Value<DateTime> createdAt,
     });
@@ -6904,6 +8091,30 @@ final class $$ProductsTableReferences
 
     final cache = $_typedResult.readTableOrNull(
       _partsCompatibilityRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$SpringMeasurementsTable, List<SpringMeasurement>>
+  _springMeasurementsRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.springMeasurements,
+        aliasName: $_aliasNameGenerator(
+          db.products.id,
+          db.springMeasurements.productId,
+        ),
+      );
+
+  $$SpringMeasurementsTableProcessedTableManager get springMeasurementsRefs {
+    final manager = $$SpringMeasurementsTableTableManager(
+      $_db,
+      $_db.springMeasurements,
+    ).filter((f) => f.productId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _springMeasurementsRefsTable($_db),
     );
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
@@ -7008,6 +8219,11 @@ class $$ProductsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<String> get condition => $composableBuilder(
+    column: $table.condition,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<bool> get isActive => $composableBuilder(
     column: $table.isActive,
     builder: (column) => ColumnFilters(column),
@@ -7057,6 +8273,31 @@ class $$ProductsTableFilterComposer
           }) => $$PartsCompatibilityTableFilterComposer(
             $db: $db,
             $table: $db.partsCompatibility,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> springMeasurementsRefs(
+    Expression<bool> Function($$SpringMeasurementsTableFilterComposer f) f,
+  ) {
+    final $$SpringMeasurementsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.springMeasurements,
+      getReferencedColumn: (t) => t.productId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SpringMeasurementsTableFilterComposer(
+            $db: $db,
+            $table: $db.springMeasurements,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -7166,6 +8407,11 @@ class $$ProductsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get condition => $composableBuilder(
+    column: $table.condition,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<bool> get isActive => $composableBuilder(
     column: $table.isActive,
     builder: (column) => ColumnOrderings(column),
@@ -7235,6 +8481,9 @@ class $$ProductsTableAnnotationComposer
   GeneratedColumn<String> get unit =>
       $composableBuilder(column: $table.unit, builder: (column) => column);
 
+  GeneratedColumn<String> get condition =>
+      $composableBuilder(column: $table.condition, builder: (column) => column);
+
   GeneratedColumn<bool> get isActive =>
       $composableBuilder(column: $table.isActive, builder: (column) => column);
 
@@ -7281,6 +8530,32 @@ class $$ProductsTableAnnotationComposer
               }) => $$PartsCompatibilityTableAnnotationComposer(
                 $db: $db,
                 $table: $db.partsCompatibility,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+
+  Expression<T> springMeasurementsRefs<T extends Object>(
+    Expression<T> Function($$SpringMeasurementsTableAnnotationComposer a) f,
+  ) {
+    final $$SpringMeasurementsTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.springMeasurements,
+          getReferencedColumn: (t) => t.productId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$SpringMeasurementsTableAnnotationComposer(
+                $db: $db,
+                $table: $db.springMeasurements,
                 $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
                 joinBuilder: joinBuilder,
                 $removeJoinBuilderFromRootComposer:
@@ -7359,6 +8634,7 @@ class $$ProductsTableTableManager
           PrefetchHooks Function({
             bool categoryId,
             bool partsCompatibilityRefs,
+            bool springMeasurementsRefs,
             bool inventoryMovementsRefs,
             bool purchaseOrderItemsRefs,
           })
@@ -7385,6 +8661,7 @@ class $$ProductsTableTableManager
                 Value<int> stock = const Value.absent(),
                 Value<int> minStock = const Value.absent(),
                 Value<String> unit = const Value.absent(),
+                Value<String> condition = const Value.absent(),
                 Value<bool> isActive = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
               }) => ProductsCompanion(
@@ -7397,6 +8674,7 @@ class $$ProductsTableTableManager
                 stock: stock,
                 minStock: minStock,
                 unit: unit,
+                condition: condition,
                 isActive: isActive,
                 createdAt: createdAt,
               ),
@@ -7411,6 +8689,7 @@ class $$ProductsTableTableManager
                 Value<int> stock = const Value.absent(),
                 Value<int> minStock = const Value.absent(),
                 Value<String> unit = const Value.absent(),
+                Value<String> condition = const Value.absent(),
                 Value<bool> isActive = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
               }) => ProductsCompanion.insert(
@@ -7423,6 +8702,7 @@ class $$ProductsTableTableManager
                 stock: stock,
                 minStock: minStock,
                 unit: unit,
+                condition: condition,
                 isActive: isActive,
                 createdAt: createdAt,
               ),
@@ -7438,6 +8718,7 @@ class $$ProductsTableTableManager
               ({
                 categoryId = false,
                 partsCompatibilityRefs = false,
+                springMeasurementsRefs = false,
                 inventoryMovementsRefs = false,
                 purchaseOrderItemsRefs = false,
               }) {
@@ -7445,6 +8726,7 @@ class $$ProductsTableTableManager
                   db: db,
                   explicitlyWatchedTables: [
                     if (partsCompatibilityRefs) db.partsCompatibility,
+                    if (springMeasurementsRefs) db.springMeasurements,
                     if (inventoryMovementsRefs) db.inventoryMovements,
                     if (purchaseOrderItemsRefs) db.purchaseOrderItems,
                   ],
@@ -7497,6 +8779,27 @@ class $$ProductsTableTableManager
                                 table,
                                 p0,
                               ).partsCompatibilityRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.productId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                      if (springMeasurementsRefs)
+                        await $_getPrefetchedData<
+                          Product,
+                          $ProductsTable,
+                          SpringMeasurement
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ProductsTableReferences
+                              ._springMeasurementsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ProductsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).springMeasurementsRefs,
                           referencedItemsForCurrentItem:
                               (item, referencedItems) => referencedItems.where(
                                 (e) => e.productId == item.id,
@@ -7568,6 +8871,7 @@ typedef $$ProductsTableProcessedTableManager =
       PrefetchHooks Function({
         bool categoryId,
         bool partsCompatibilityRefs,
+        bool springMeasurementsRefs,
         bool inventoryMovementsRefs,
         bool purchaseOrderItemsRefs,
       })
@@ -7877,6 +9181,30 @@ final class $$VehicleModelsTableReferences
       manager.$state.copyWith(prefetchedData: cache),
     );
   }
+
+  static MultiTypedResultKey<$VehicleSpringSpecsTable, List<VehicleSpringSpec>>
+  _vehicleSpringSpecsRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.vehicleSpringSpecs,
+        aliasName: $_aliasNameGenerator(
+          db.vehicleModels.id,
+          db.vehicleSpringSpecs.vehicleModelId,
+        ),
+      );
+
+  $$VehicleSpringSpecsTableProcessedTableManager get vehicleSpringSpecsRefs {
+    final manager = $$VehicleSpringSpecsTableTableManager(
+      $_db,
+      $_db.vehicleSpringSpecs,
+    ).filter((f) => f.vehicleModelId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _vehicleSpringSpecsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$VehicleModelsTableFilterComposer
@@ -7952,6 +9280,31 @@ class $$VehicleModelsTableFilterComposer
           }) => $$PartsCompatibilityTableFilterComposer(
             $db: $db,
             $table: $db.partsCompatibility,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> vehicleSpringSpecsRefs(
+    Expression<bool> Function($$VehicleSpringSpecsTableFilterComposer f) f,
+  ) {
+    final $$VehicleSpringSpecsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.vehicleSpringSpecs,
+      getReferencedColumn: (t) => t.vehicleModelId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$VehicleSpringSpecsTableFilterComposer(
+            $db: $db,
+            $table: $db.vehicleSpringSpecs,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -8092,6 +9445,32 @@ class $$VehicleModelsTableAnnotationComposer
         );
     return f(composer);
   }
+
+  Expression<T> vehicleSpringSpecsRefs<T extends Object>(
+    Expression<T> Function($$VehicleSpringSpecsTableAnnotationComposer a) f,
+  ) {
+    final $$VehicleSpringSpecsTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.vehicleSpringSpecs,
+          getReferencedColumn: (t) => t.vehicleModelId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$VehicleSpringSpecsTableAnnotationComposer(
+                $db: $db,
+                $table: $db.vehicleSpringSpecs,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
 }
 
 class $$VehicleModelsTableTableManager
@@ -8107,7 +9486,11 @@ class $$VehicleModelsTableTableManager
           $$VehicleModelsTableUpdateCompanionBuilder,
           (VehicleModel, $$VehicleModelsTableReferences),
           VehicleModel,
-          PrefetchHooks Function({bool brandId, bool partsCompatibilityRefs})
+          PrefetchHooks Function({
+            bool brandId,
+            bool partsCompatibilityRefs,
+            bool vehicleSpringSpecsRefs,
+          })
         > {
   $$VehicleModelsTableTableManager(_$AppDatabase db, $VehicleModelsTable table)
     : super(
@@ -8161,11 +9544,16 @@ class $$VehicleModelsTableTableManager
               )
               .toList(),
           prefetchHooksCallback:
-              ({brandId = false, partsCompatibilityRefs = false}) {
+              ({
+                brandId = false,
+                partsCompatibilityRefs = false,
+                vehicleSpringSpecsRefs = false,
+              }) {
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [
                     if (partsCompatibilityRefs) db.partsCompatibility,
+                    if (vehicleSpringSpecsRefs) db.vehicleSpringSpecs,
                   ],
                   addJoins:
                       <
@@ -8224,6 +9612,27 @@ class $$VehicleModelsTableTableManager
                               ),
                           typedResults: items,
                         ),
+                      if (vehicleSpringSpecsRefs)
+                        await $_getPrefetchedData<
+                          VehicleModel,
+                          $VehicleModelsTable,
+                          VehicleSpringSpec
+                        >(
+                          currentTable: table,
+                          referencedTable: $$VehicleModelsTableReferences
+                              ._vehicleSpringSpecsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$VehicleModelsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).vehicleSpringSpecsRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.vehicleModelId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -8244,7 +9653,11 @@ typedef $$VehicleModelsTableProcessedTableManager =
       $$VehicleModelsTableUpdateCompanionBuilder,
       (VehicleModel, $$VehicleModelsTableReferences),
       VehicleModel,
-      PrefetchHooks Function({bool brandId, bool partsCompatibilityRefs})
+      PrefetchHooks Function({
+        bool brandId,
+        bool partsCompatibilityRefs,
+        bool vehicleSpringSpecsRefs,
+      })
     >;
 typedef $$PartsCompatibilityTableCreateCompanionBuilder =
     PartsCompatibilityCompanion Function({
@@ -8252,6 +9665,7 @@ typedef $$PartsCompatibilityTableCreateCompanionBuilder =
       required int productId,
       required int vehicleModelId,
       Value<String> notes,
+      Value<bool> isMeasurementMatch,
     });
 typedef $$PartsCompatibilityTableUpdateCompanionBuilder =
     PartsCompatibilityCompanion Function({
@@ -8259,6 +9673,7 @@ typedef $$PartsCompatibilityTableUpdateCompanionBuilder =
       Value<int> productId,
       Value<int> vehicleModelId,
       Value<String> notes,
+      Value<bool> isMeasurementMatch,
     });
 
 final class $$PartsCompatibilityTableReferences
@@ -8335,6 +9750,11 @@ class $$PartsCompatibilityTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<bool> get isMeasurementMatch => $composableBuilder(
+    column: $table.isMeasurementMatch,
+    builder: (column) => ColumnFilters(column),
+  );
+
   $$ProductsTableFilterComposer get productId {
     final $$ProductsTableFilterComposer composer = $composerBuilder(
       composer: this,
@@ -8401,6 +9821,11 @@ class $$PartsCompatibilityTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get isMeasurementMatch => $composableBuilder(
+    column: $table.isMeasurementMatch,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$ProductsTableOrderingComposer get productId {
     final $$ProductsTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -8462,6 +9887,11 @@ class $$PartsCompatibilityTableAnnotationComposer
 
   GeneratedColumn<String> get notes =>
       $composableBuilder(column: $table.notes, builder: (column) => column);
+
+  GeneratedColumn<bool> get isMeasurementMatch => $composableBuilder(
+    column: $table.isMeasurementMatch,
+    builder: (column) => column,
+  );
 
   $$ProductsTableAnnotationComposer get productId {
     final $$ProductsTableAnnotationComposer composer = $composerBuilder(
@@ -8547,11 +9977,13 @@ class $$PartsCompatibilityTableTableManager
                 Value<int> productId = const Value.absent(),
                 Value<int> vehicleModelId = const Value.absent(),
                 Value<String> notes = const Value.absent(),
+                Value<bool> isMeasurementMatch = const Value.absent(),
               }) => PartsCompatibilityCompanion(
                 id: id,
                 productId: productId,
                 vehicleModelId: vehicleModelId,
                 notes: notes,
+                isMeasurementMatch: isMeasurementMatch,
               ),
           createCompanionCallback:
               ({
@@ -8559,11 +9991,13 @@ class $$PartsCompatibilityTableTableManager
                 required int productId,
                 required int vehicleModelId,
                 Value<String> notes = const Value.absent(),
+                Value<bool> isMeasurementMatch = const Value.absent(),
               }) => PartsCompatibilityCompanion.insert(
                 id: id,
                 productId: productId,
                 vehicleModelId: vehicleModelId,
                 notes: notes,
+                isMeasurementMatch: isMeasurementMatch,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -8648,6 +10082,810 @@ typedef $$PartsCompatibilityTableProcessedTableManager =
       (PartsCompatibilityData, $$PartsCompatibilityTableReferences),
       PartsCompatibilityData,
       PrefetchHooks Function({bool productId, bool vehicleModelId})
+    >;
+typedef $$SpringMeasurementsTableCreateCompanionBuilder =
+    SpringMeasurementsCompanion Function({
+      Value<int> id,
+      required int productId,
+      required double lengthMm,
+      required double diameterMm,
+      Value<double?> coilDiameterMm,
+      Value<double?> loadKg,
+      Value<String> position,
+      Value<String> notes,
+    });
+typedef $$SpringMeasurementsTableUpdateCompanionBuilder =
+    SpringMeasurementsCompanion Function({
+      Value<int> id,
+      Value<int> productId,
+      Value<double> lengthMm,
+      Value<double> diameterMm,
+      Value<double?> coilDiameterMm,
+      Value<double?> loadKg,
+      Value<String> position,
+      Value<String> notes,
+    });
+
+final class $$SpringMeasurementsTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $SpringMeasurementsTable,
+          SpringMeasurement
+        > {
+  $$SpringMeasurementsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $ProductsTable _productIdTable(_$AppDatabase db) =>
+      db.products.createAlias(
+        $_aliasNameGenerator(db.springMeasurements.productId, db.products.id),
+      );
+
+  $$ProductsTableProcessedTableManager get productId {
+    final $_column = $_itemColumn<int>('product_id')!;
+
+    final manager = $$ProductsTableTableManager(
+      $_db,
+      $_db.products,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_productIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$SpringMeasurementsTableFilterComposer
+    extends Composer<_$AppDatabase, $SpringMeasurementsTable> {
+  $$SpringMeasurementsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get lengthMm => $composableBuilder(
+    column: $table.lengthMm,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get diameterMm => $composableBuilder(
+    column: $table.diameterMm,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get coilDiameterMm => $composableBuilder(
+    column: $table.coilDiameterMm,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get loadKg => $composableBuilder(
+    column: $table.loadKg,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get position => $composableBuilder(
+    column: $table.position,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$ProductsTableFilterComposer get productId {
+    final $$ProductsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.productId,
+      referencedTable: $db.products,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProductsTableFilterComposer(
+            $db: $db,
+            $table: $db.products,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$SpringMeasurementsTableOrderingComposer
+    extends Composer<_$AppDatabase, $SpringMeasurementsTable> {
+  $$SpringMeasurementsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get lengthMm => $composableBuilder(
+    column: $table.lengthMm,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get diameterMm => $composableBuilder(
+    column: $table.diameterMm,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get coilDiameterMm => $composableBuilder(
+    column: $table.coilDiameterMm,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get loadKg => $composableBuilder(
+    column: $table.loadKg,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get position => $composableBuilder(
+    column: $table.position,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$ProductsTableOrderingComposer get productId {
+    final $$ProductsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.productId,
+      referencedTable: $db.products,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProductsTableOrderingComposer(
+            $db: $db,
+            $table: $db.products,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$SpringMeasurementsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $SpringMeasurementsTable> {
+  $$SpringMeasurementsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<double> get lengthMm =>
+      $composableBuilder(column: $table.lengthMm, builder: (column) => column);
+
+  GeneratedColumn<double> get diameterMm => $composableBuilder(
+    column: $table.diameterMm,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get coilDiameterMm => $composableBuilder(
+    column: $table.coilDiameterMm,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get loadKg =>
+      $composableBuilder(column: $table.loadKg, builder: (column) => column);
+
+  GeneratedColumn<String> get position =>
+      $composableBuilder(column: $table.position, builder: (column) => column);
+
+  GeneratedColumn<String> get notes =>
+      $composableBuilder(column: $table.notes, builder: (column) => column);
+
+  $$ProductsTableAnnotationComposer get productId {
+    final $$ProductsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.productId,
+      referencedTable: $db.products,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProductsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.products,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$SpringMeasurementsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $SpringMeasurementsTable,
+          SpringMeasurement,
+          $$SpringMeasurementsTableFilterComposer,
+          $$SpringMeasurementsTableOrderingComposer,
+          $$SpringMeasurementsTableAnnotationComposer,
+          $$SpringMeasurementsTableCreateCompanionBuilder,
+          $$SpringMeasurementsTableUpdateCompanionBuilder,
+          (SpringMeasurement, $$SpringMeasurementsTableReferences),
+          SpringMeasurement,
+          PrefetchHooks Function({bool productId})
+        > {
+  $$SpringMeasurementsTableTableManager(
+    _$AppDatabase db,
+    $SpringMeasurementsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SpringMeasurementsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SpringMeasurementsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SpringMeasurementsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> productId = const Value.absent(),
+                Value<double> lengthMm = const Value.absent(),
+                Value<double> diameterMm = const Value.absent(),
+                Value<double?> coilDiameterMm = const Value.absent(),
+                Value<double?> loadKg = const Value.absent(),
+                Value<String> position = const Value.absent(),
+                Value<String> notes = const Value.absent(),
+              }) => SpringMeasurementsCompanion(
+                id: id,
+                productId: productId,
+                lengthMm: lengthMm,
+                diameterMm: diameterMm,
+                coilDiameterMm: coilDiameterMm,
+                loadKg: loadKg,
+                position: position,
+                notes: notes,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int productId,
+                required double lengthMm,
+                required double diameterMm,
+                Value<double?> coilDiameterMm = const Value.absent(),
+                Value<double?> loadKg = const Value.absent(),
+                Value<String> position = const Value.absent(),
+                Value<String> notes = const Value.absent(),
+              }) => SpringMeasurementsCompanion.insert(
+                id: id,
+                productId: productId,
+                lengthMm: lengthMm,
+                diameterMm: diameterMm,
+                coilDiameterMm: coilDiameterMm,
+                loadKg: loadKg,
+                position: position,
+                notes: notes,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable(table),
+                  $$SpringMeasurementsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({productId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (productId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.productId,
+                                referencedTable:
+                                    $$SpringMeasurementsTableReferences
+                                        ._productIdTable(db),
+                                referencedColumn:
+                                    $$SpringMeasurementsTableReferences
+                                        ._productIdTable(db)
+                                        .id,
+                              )
+                              as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$SpringMeasurementsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $SpringMeasurementsTable,
+      SpringMeasurement,
+      $$SpringMeasurementsTableFilterComposer,
+      $$SpringMeasurementsTableOrderingComposer,
+      $$SpringMeasurementsTableAnnotationComposer,
+      $$SpringMeasurementsTableCreateCompanionBuilder,
+      $$SpringMeasurementsTableUpdateCompanionBuilder,
+      (SpringMeasurement, $$SpringMeasurementsTableReferences),
+      SpringMeasurement,
+      PrefetchHooks Function({bool productId})
+    >;
+typedef $$VehicleSpringSpecsTableCreateCompanionBuilder =
+    VehicleSpringSpecsCompanion Function({
+      Value<int> id,
+      required int vehicleModelId,
+      Value<String> position,
+      required double lengthMm,
+      required double diameterMm,
+      Value<double?> coilDiameterMm,
+      Value<double?> loadKg,
+      Value<double> tolerancePct,
+      Value<String> notes,
+    });
+typedef $$VehicleSpringSpecsTableUpdateCompanionBuilder =
+    VehicleSpringSpecsCompanion Function({
+      Value<int> id,
+      Value<int> vehicleModelId,
+      Value<String> position,
+      Value<double> lengthMm,
+      Value<double> diameterMm,
+      Value<double?> coilDiameterMm,
+      Value<double?> loadKg,
+      Value<double> tolerancePct,
+      Value<String> notes,
+    });
+
+final class $$VehicleSpringSpecsTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $VehicleSpringSpecsTable,
+          VehicleSpringSpec
+        > {
+  $$VehicleSpringSpecsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $VehicleModelsTable _vehicleModelIdTable(_$AppDatabase db) =>
+      db.vehicleModels.createAlias(
+        $_aliasNameGenerator(
+          db.vehicleSpringSpecs.vehicleModelId,
+          db.vehicleModels.id,
+        ),
+      );
+
+  $$VehicleModelsTableProcessedTableManager get vehicleModelId {
+    final $_column = $_itemColumn<int>('vehicle_model_id')!;
+
+    final manager = $$VehicleModelsTableTableManager(
+      $_db,
+      $_db.vehicleModels,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_vehicleModelIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$VehicleSpringSpecsTableFilterComposer
+    extends Composer<_$AppDatabase, $VehicleSpringSpecsTable> {
+  $$VehicleSpringSpecsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get position => $composableBuilder(
+    column: $table.position,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get lengthMm => $composableBuilder(
+    column: $table.lengthMm,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get diameterMm => $composableBuilder(
+    column: $table.diameterMm,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get coilDiameterMm => $composableBuilder(
+    column: $table.coilDiameterMm,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get loadKg => $composableBuilder(
+    column: $table.loadKg,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get tolerancePct => $composableBuilder(
+    column: $table.tolerancePct,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$VehicleModelsTableFilterComposer get vehicleModelId {
+    final $$VehicleModelsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.vehicleModelId,
+      referencedTable: $db.vehicleModels,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$VehicleModelsTableFilterComposer(
+            $db: $db,
+            $table: $db.vehicleModels,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$VehicleSpringSpecsTableOrderingComposer
+    extends Composer<_$AppDatabase, $VehicleSpringSpecsTable> {
+  $$VehicleSpringSpecsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get position => $composableBuilder(
+    column: $table.position,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get lengthMm => $composableBuilder(
+    column: $table.lengthMm,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get diameterMm => $composableBuilder(
+    column: $table.diameterMm,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get coilDiameterMm => $composableBuilder(
+    column: $table.coilDiameterMm,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get loadKg => $composableBuilder(
+    column: $table.loadKg,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get tolerancePct => $composableBuilder(
+    column: $table.tolerancePct,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$VehicleModelsTableOrderingComposer get vehicleModelId {
+    final $$VehicleModelsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.vehicleModelId,
+      referencedTable: $db.vehicleModels,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$VehicleModelsTableOrderingComposer(
+            $db: $db,
+            $table: $db.vehicleModels,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$VehicleSpringSpecsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $VehicleSpringSpecsTable> {
+  $$VehicleSpringSpecsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get position =>
+      $composableBuilder(column: $table.position, builder: (column) => column);
+
+  GeneratedColumn<double> get lengthMm =>
+      $composableBuilder(column: $table.lengthMm, builder: (column) => column);
+
+  GeneratedColumn<double> get diameterMm => $composableBuilder(
+    column: $table.diameterMm,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get coilDiameterMm => $composableBuilder(
+    column: $table.coilDiameterMm,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get loadKg =>
+      $composableBuilder(column: $table.loadKg, builder: (column) => column);
+
+  GeneratedColumn<double> get tolerancePct => $composableBuilder(
+    column: $table.tolerancePct,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get notes =>
+      $composableBuilder(column: $table.notes, builder: (column) => column);
+
+  $$VehicleModelsTableAnnotationComposer get vehicleModelId {
+    final $$VehicleModelsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.vehicleModelId,
+      referencedTable: $db.vehicleModels,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$VehicleModelsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.vehicleModels,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$VehicleSpringSpecsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $VehicleSpringSpecsTable,
+          VehicleSpringSpec,
+          $$VehicleSpringSpecsTableFilterComposer,
+          $$VehicleSpringSpecsTableOrderingComposer,
+          $$VehicleSpringSpecsTableAnnotationComposer,
+          $$VehicleSpringSpecsTableCreateCompanionBuilder,
+          $$VehicleSpringSpecsTableUpdateCompanionBuilder,
+          (VehicleSpringSpec, $$VehicleSpringSpecsTableReferences),
+          VehicleSpringSpec,
+          PrefetchHooks Function({bool vehicleModelId})
+        > {
+  $$VehicleSpringSpecsTableTableManager(
+    _$AppDatabase db,
+    $VehicleSpringSpecsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$VehicleSpringSpecsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$VehicleSpringSpecsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$VehicleSpringSpecsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> vehicleModelId = const Value.absent(),
+                Value<String> position = const Value.absent(),
+                Value<double> lengthMm = const Value.absent(),
+                Value<double> diameterMm = const Value.absent(),
+                Value<double?> coilDiameterMm = const Value.absent(),
+                Value<double?> loadKg = const Value.absent(),
+                Value<double> tolerancePct = const Value.absent(),
+                Value<String> notes = const Value.absent(),
+              }) => VehicleSpringSpecsCompanion(
+                id: id,
+                vehicleModelId: vehicleModelId,
+                position: position,
+                lengthMm: lengthMm,
+                diameterMm: diameterMm,
+                coilDiameterMm: coilDiameterMm,
+                loadKg: loadKg,
+                tolerancePct: tolerancePct,
+                notes: notes,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int vehicleModelId,
+                Value<String> position = const Value.absent(),
+                required double lengthMm,
+                required double diameterMm,
+                Value<double?> coilDiameterMm = const Value.absent(),
+                Value<double?> loadKg = const Value.absent(),
+                Value<double> tolerancePct = const Value.absent(),
+                Value<String> notes = const Value.absent(),
+              }) => VehicleSpringSpecsCompanion.insert(
+                id: id,
+                vehicleModelId: vehicleModelId,
+                position: position,
+                lengthMm: lengthMm,
+                diameterMm: diameterMm,
+                coilDiameterMm: coilDiameterMm,
+                loadKg: loadKg,
+                tolerancePct: tolerancePct,
+                notes: notes,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable(table),
+                  $$VehicleSpringSpecsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({vehicleModelId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (vehicleModelId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.vehicleModelId,
+                                referencedTable:
+                                    $$VehicleSpringSpecsTableReferences
+                                        ._vehicleModelIdTable(db),
+                                referencedColumn:
+                                    $$VehicleSpringSpecsTableReferences
+                                        ._vehicleModelIdTable(db)
+                                        .id,
+                              )
+                              as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$VehicleSpringSpecsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $VehicleSpringSpecsTable,
+      VehicleSpringSpec,
+      $$VehicleSpringSpecsTableFilterComposer,
+      $$VehicleSpringSpecsTableOrderingComposer,
+      $$VehicleSpringSpecsTableAnnotationComposer,
+      $$VehicleSpringSpecsTableCreateCompanionBuilder,
+      $$VehicleSpringSpecsTableUpdateCompanionBuilder,
+      (VehicleSpringSpec, $$VehicleSpringSpecsTableReferences),
+      VehicleSpringSpec,
+      PrefetchHooks Function({bool vehicleModelId})
     >;
 typedef $$ServicesTableCreateCompanionBuilder =
     ServicesCompanion Function({
@@ -11796,6 +14034,10 @@ class $AppDatabaseManager {
       $$VehicleModelsTableTableManager(_db, _db.vehicleModels);
   $$PartsCompatibilityTableTableManager get partsCompatibility =>
       $$PartsCompatibilityTableTableManager(_db, _db.partsCompatibility);
+  $$SpringMeasurementsTableTableManager get springMeasurements =>
+      $$SpringMeasurementsTableTableManager(_db, _db.springMeasurements);
+  $$VehicleSpringSpecsTableTableManager get vehicleSpringSpecs =>
+      $$VehicleSpringSpecsTableTableManager(_db, _db.vehicleSpringSpecs);
   $$ServicesTableTableManager get services =>
       $$ServicesTableTableManager(_db, _db.services);
   $$SalesTableTableManager get sales =>

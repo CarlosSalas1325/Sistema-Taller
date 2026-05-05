@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:drift/drift.dart' hide Column, Table;
 import '../../../core/providers/database_provider.dart';
@@ -43,9 +44,156 @@ final _compatiblePartsProvider = FutureProvider.autoDispose((ref) async {
       .toList();
 });
 
-class CompatibilityScreen extends ConsumerWidget {
+// ── By-measurements providers ──────────────────────────────────────────────
+
+class _MeasurementQuery {
+  final double lengthMm;
+  final double diameterMm;
+  final double tolerancePct;
+  const _MeasurementQuery(this.lengthMm, this.diameterMm, this.tolerancePct);
+}
+
+final _measurementQueryProvider =
+    StateProvider<_MeasurementQuery?>((ref) => null);
+
+typedef _SpringResult = ({
+  Product product,
+  SpringMeasurement measurement,
+  String? vehicleNames,
+});
+
+final _springsByMeasurementProvider =
+    FutureProvider.autoDispose<List<_SpringResult>>((ref) async {
+  final query = ref.watch(_measurementQueryProvider);
+  if (query == null) return [];
+  final db = ref.watch(databaseProvider);
+
+  // Fetch all spring measurements + products
+  final rows = await (db.select(db.springMeasurements)).join([
+    innerJoin(db.products,
+        db.products.id.equalsExp(db.springMeasurements.productId)),
+  ]).get();
+
+  final tol = query.tolerancePct / 100.0;
+  final results = <_SpringResult>[];
+
+  for (final row in rows) {
+    final sm = row.readTable(db.springMeasurements);
+    final product = row.readTable(db.products);
+
+    final lenOk =
+        (sm.lengthMm - query.lengthMm).abs() / query.lengthMm <= tol;
+    final diaOk =
+        (sm.diameterMm - query.diameterMm).abs() / query.diameterMm <= tol;
+
+    if (lenOk && diaOk) {
+      // Fetch vehicle names for this product
+      final compatRows = await (db.select(db.partsCompatibility)
+            ..where((c) => c.productId.equals(product.id)))
+          .join([
+        innerJoin(db.vehicleModels,
+            db.vehicleModels.id.equalsExp(db.partsCompatibility.vehicleModelId)),
+        innerJoin(db.vehicleBrands,
+            db.vehicleBrands.id.equalsExp(db.vehicleModels.brandId)),
+      ]).get();
+
+      final vehicleNames = compatRows.isEmpty
+          ? null
+          : compatRows
+              .map((r) =>
+                  '${r.readTable(db.vehicleBrands).name} ${r.readTable(db.vehicleModels).name}')
+              .toSet()
+              .join(', ');
+
+      results.add((
+        product: product,
+        measurement: sm,
+        vehicleNames: vehicleNames,
+      ));
+    }
+  }
+  return results;
+});
+
+// ── Screen ──────────────────────────────────────────────────────────────────
+
+class CompatibilityScreen extends ConsumerStatefulWidget {
   const CompatibilityScreen({super.key});
 
+  @override
+  ConsumerState<CompatibilityScreen> createState() =>
+      _CompatibilityScreenState();
+}
+
+class _CompatibilityScreenState extends ConsumerState<CompatibilityScreen>
+    with SingleTickerProviderStateMixin {
+  late final TabController _tabController;
+
+  // Measurements tab state
+  final _lengthCtrl = TextEditingController();
+  final _diameterCtrl = TextEditingController();
+  double _tolerancePct = 5.0;
+
+  @override
+  void initState() {
+    super.initState();
+    _tabController = TabController(length: 2, vsync: this);
+  }
+
+  @override
+  void dispose() {
+    _tabController.dispose();
+    _lengthCtrl.dispose();
+    _diameterCtrl.dispose();
+    super.dispose();
+  }
+
+  void _searchByMeasurements() {
+    final length = double.tryParse(_lengthCtrl.text);
+    final diameter = double.tryParse(_diameterCtrl.text);
+    if (length == null || diameter == null || length <= 0 || diameter <= 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Ingresa Largo y Diámetro válidos')),
+      );
+      return;
+    }
+    ref.read(_measurementQueryProvider.notifier).state =
+        _MeasurementQuery(length, diameter, _tolerancePct);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Compatibilidad de Piezas'),
+        bottom: TabBar(
+          controller: _tabController,
+          tabs: const [
+            Tab(icon: Icon(Icons.directions_car_outlined), text: 'Por Vehículo'),
+            Tab(icon: Icon(Icons.straighten), text: 'Por Medidas'),
+          ],
+        ),
+      ),
+      body: TabBarView(
+        controller: _tabController,
+        children: [
+          _VehicleTab(),
+          _MeasurementsTab(
+            lengthCtrl: _lengthCtrl,
+            diameterCtrl: _diameterCtrl,
+            tolerancePct: _tolerancePct,
+            onToleranceChanged: (v) => setState(() => _tolerancePct = v),
+            onSearch: _searchByMeasurements,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ── Tab 1: Por Vehículo ──────────────────────────────────────────────────────
+
+class _VehicleTab extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final brandsAsync = ref.watch(_brandsProvider);
@@ -54,237 +202,465 @@ class CompatibilityScreen extends ConsumerWidget {
     final selectedModel = ref.watch(_selectedModelProvider);
     final partsAsync = ref.watch(_compatiblePartsProvider);
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Compatibilidad de Piezas'),
-      ),
-      body: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Left: vehicle selector
-            SizedBox(
-              width: 280,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text('Buscar por vehículo',
-                      style: Theme.of(context).textTheme.titleMedium),
+    return Padding(
+      padding: const EdgeInsets.all(24),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Left: vehicle selector
+          SizedBox(
+            width: 280,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text('Buscar por vehículo',
+                    style: Theme.of(context).textTheme.titleMedium),
+                const SizedBox(height: 16),
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const Text('Marca',
+                            style: TextStyle(
+                                fontSize: 12, color: Colors.white60)),
+                        const SizedBox(height: 6),
+                        brandsAsync.when(
+                          loading: () => const LinearProgressIndicator(),
+                          error: (e, _) => Text('Error: $e'),
+                          data: (brands) => DropdownButtonFormField<int>(
+                            value: selectedBrand,
+                            hint: const Text('Selecciona marca'),
+                            decoration:
+                                const InputDecoration(isDense: true),
+                            items: brands
+                                .map((b) => DropdownMenuItem(
+                                    value: b.id, child: Text(b.name)))
+                                .toList(),
+                            onChanged: (v) {
+                              ref
+                                  .read(_selectedBrandProvider.notifier)
+                                  .state = v;
+                              ref
+                                  .read(_selectedModelProvider.notifier)
+                                  .state = null;
+                            },
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        const Text('Modelo',
+                            style: TextStyle(
+                                fontSize: 12, color: Colors.white60)),
+                        const SizedBox(height: 6),
+                        modelsAsync.when(
+                          loading: () => const LinearProgressIndicator(),
+                          error: (e, _) => Text('Error: $e'),
+                          data: (models) => DropdownButtonFormField<int>(
+                            value: selectedModel,
+                            hint: const Text('Selecciona modelo'),
+                            decoration:
+                                const InputDecoration(isDense: true),
+                            items: models
+                                .map((m) => DropdownMenuItem(
+                                    value: m.id,
+                                    child: Text(
+                                        '${m.name} (${m.yearFrom}-${m.yearTo})')))
+                                .toList(),
+                            onChanged: (v) => ref
+                                .read(_selectedModelProvider.notifier)
+                                .state = v,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                if (selectedModel != null) ...[
                   const SizedBox(height: 16),
-                  Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
+                  modelsAsync.when(
+                    loading: () => const SizedBox(),
+                    error: (_, __) => const SizedBox(),
+                    data: (models) {
+                      final model = models
+                          .where((m) => m.id == selectedModel)
+                          .firstOrNull;
+                      if (model == null) return const SizedBox();
+                      return Card(
+                        child: Padding(
+                          padding: const EdgeInsets.all(12),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text('Vehículo seleccionado',
+                                  style: TextStyle(
+                                      fontSize: 11,
+                                      color: Colors.white54)),
+                              const SizedBox(height: 4),
+                              Text(
+                                brandsAsync
+                                        .valueOrNull
+                                        ?.where((b) =>
+                                            b.id == selectedBrand)
+                                        .firstOrNull
+                                        ?.name ??
+                                    '',
+                                style: const TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 15),
+                              ),
+                              Text(model.name,
+                                  style: const TextStyle(
+                                      color: Colors.white70)),
+                              Text(
+                                  '${model.yearFrom} - ${model.yearTo}',
+                                  style: const TextStyle(
+                                      color: Colors.white54,
+                                      fontSize: 12)),
+                              if (model.engine.isNotEmpty)
+                                Text('Motor: ${model.engine}',
+                                    style: const TextStyle(
+                                        color: Colors.white38,
+                                        fontSize: 12)),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(width: 24),
+
+          // Right: compatible parts
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Piezas compatibles',
+                    style: Theme.of(context).textTheme.titleMedium),
+                const SizedBox(height: 16),
+                if (selectedModel == null)
+                  Expanded(
+                    child: Center(
                       child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          const Text('Marca',
-                              style: TextStyle(
-                                  fontSize: 12, color: Colors.white60)),
-                          const SizedBox(height: 6),
-                          brandsAsync.when(
-                            loading: () =>
-                                const LinearProgressIndicator(),
-                            error: (e, _) => Text('Error: $e'),
-                            data: (brands) =>
-                                DropdownButtonFormField<int>(
-                              value: selectedBrand,
-                              hint: const Text('Selecciona marca'),
-                              decoration: const InputDecoration(isDense: true),
-                              items: brands
-                                  .map((b) => DropdownMenuItem(
-                                      value: b.id, child: Text(b.name)))
-                                  .toList(),
-                              onChanged: (v) {
-                                ref
-                                    .read(_selectedBrandProvider.notifier)
-                                    .state = v;
-                                ref
-                                    .read(_selectedModelProvider.notifier)
-                                    .state = null;
-                              },
-                            ),
-                          ),
-                          const SizedBox(height: 16),
-                          const Text('Modelo',
-                              style: TextStyle(
-                                  fontSize: 12, color: Colors.white60)),
-                          const SizedBox(height: 6),
-                          modelsAsync.when(
-                            loading: () =>
-                                const LinearProgressIndicator(),
-                            error: (e, _) => Text('Error: $e'),
-                            data: (models) =>
-                                DropdownButtonFormField<int>(
-                              value: selectedModel,
-                              hint: const Text('Selecciona modelo'),
-                              decoration: const InputDecoration(isDense: true),
-                              items: models
-                                  .map((m) => DropdownMenuItem(
-                                      value: m.id,
-                                      child: Text(
-                                          '${m.name} (${m.yearFrom}-${m.yearTo})')))
-                                  .toList(),
-                              onChanged: (v) =>
-                                  ref
-                                      .read(
-                                          _selectedModelProvider.notifier)
-                                      .state = v,
-                            ),
-                          ),
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: const [
+                          Icon(Icons.car_repair,
+                              color: Colors.white24, size: 64),
+                          SizedBox(height: 16),
+                          Text(
+                              'Selecciona marca y modelo para ver piezas compatibles',
+                              style: TextStyle(color: Colors.white38),
+                              textAlign: TextAlign.center),
                         ],
                       ),
                     ),
-                  ),
-                  if (selectedModel != null) ...[
-                    const SizedBox(height: 16),
-                    modelsAsync.when(
-                      loading: () => const SizedBox(),
-                      error: (_, __) => const SizedBox(),
-                      data: (models) {
-                        final model = models
-                            .where((m) => m.id == selectedModel)
-                            .firstOrNull;
-                        if (model == null) return const SizedBox();
+                  )
+                else
+                  Expanded(
+                    child: partsAsync.when(
+                      loading: () =>
+                          const Center(child: CircularProgressIndicator()),
+                      error: (e, _) =>
+                          Center(child: Text('Error: $e')),
+                      data: (parts) {
+                        if (parts.isEmpty) {
+                          return const Center(
+                            child: Text(
+                                'No hay piezas registradas para este vehículo',
+                                style:
+                                    TextStyle(color: Colors.white38)),
+                          );
+                        }
                         return Card(
-                          child: Padding(
-                            padding: const EdgeInsets.all(12),
-                            child: Column(
-                              crossAxisAlignment:
-                                  CrossAxisAlignment.start,
-                              children: [
-                                Text('Vehículo seleccionado',
-                                    style: const TextStyle(
-                                        fontSize: 11,
-                                        color: Colors.white54)),
-                                const SizedBox(height: 4),
-                                Text(
-                                  brandsAsync
-                                          .valueOrNull
-                                          ?.where((b) =>
-                                              b.id == selectedBrand)
-                                          .firstOrNull
-                                          ?.name ??
-                                      '',
-                                  style: const TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 15),
-                                ),
-                                Text(model.name,
-                                    style: const TextStyle(
-                                        color: Colors.white70)),
-                                Text(
-                                    '${model.yearFrom} - ${model.yearTo}',
-                                    style: const TextStyle(
-                                        color: Colors.white54,
-                                        fontSize: 12)),
-                                if (model.engine.isNotEmpty)
-                                  Text('Motor: ${model.engine}',
-                                      style: const TextStyle(
-                                          color: Colors.white38,
-                                          fontSize: 12)),
+                          child: SingleChildScrollView(
+                            child: DataTable(
+                              columns: const [
+                                DataColumn(label: Text('Código')),
+                                DataColumn(label: Text('Nombre')),
+                                DataColumn(label: Text('Precio')),
+                                DataColumn(label: Text('Stock')),
+                                DataColumn(label: Text('Notas')),
                               ],
+                              rows: parts.map((p) {
+                                final product = p.$1;
+                                final notes = p.$2;
+                                final isLow =
+                                    product.stock <= product.minStock;
+                                return DataRow(cells: [
+                                  DataCell(Text(product.code,
+                                      style: const TextStyle(
+                                          fontFamily: 'monospace',
+                                          fontSize: 12,
+                                          color: Colors.white60))),
+                                  DataCell(Text(product.name)),
+                                  DataCell(Text(
+                                      '\$${product.salePrice.toStringAsFixed(2)}')),
+                                  DataCell(Text(
+                                    '${product.stock} ${product.unit}',
+                                    style: TextStyle(
+                                        color: isLow
+                                            ? Colors.orangeAccent
+                                            : Colors.white),
+                                  )),
+                                  DataCell(Text(
+                                      notes.isEmpty ? '—' : notes,
+                                      style: const TextStyle(
+                                          color: Colors.white54,
+                                          fontSize: 12))),
+                                ]);
+                              }).toList(),
                             ),
                           ),
                         );
                       },
                     ),
-                  ],
-                ],
-              ),
+                  ),
+              ],
             ),
-            const SizedBox(width: 24),
+          ),
+        ],
+      ),
+    );
+  }
+}
 
-            // Right: compatible parts
-            Expanded(
+// ── Tab 2: Por Medidas ───────────────────────────────────────────────────────
+
+class _MeasurementsTab extends ConsumerWidget {
+  final TextEditingController lengthCtrl;
+  final TextEditingController diameterCtrl;
+  final double tolerancePct;
+  final ValueChanged<double> onToleranceChanged;
+  final VoidCallback onSearch;
+
+  const _MeasurementsTab({
+    required this.lengthCtrl,
+    required this.diameterCtrl,
+    required this.tolerancePct,
+    required this.onToleranceChanged,
+    required this.onSearch,
+  });
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final resultsAsync = ref.watch(_springsByMeasurementProvider);
+
+    return Padding(
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Search panel
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(20),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Piezas compatibles',
+                  Text('Buscar por medidas',
                       style: Theme.of(context).textTheme.titleMedium),
                   const SizedBox(height: 16),
-                  if (selectedModel == null)
-                    Expanded(
-                      child: Center(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: const [
-                            Icon(Icons.car_repair,
-                                color: Colors.white24, size: 64),
-                            SizedBox(height: 16),
-                            Text(
-                                'Selecciona marca y modelo para ver piezas compatibles',
-                                style: TextStyle(color: Colors.white38),
-                                textAlign: TextAlign.center),
-                          ],
+                  Row(children: [
+                    SizedBox(
+                      width: 180,
+                      child: TextFormField(
+                        controller: lengthCtrl,
+                        decoration: const InputDecoration(
+                          labelText: 'Largo (mm) *',
+                          prefixIcon: Icon(Icons.height),
+                          suffixText: 'mm',
                         ),
-                      ),
-                    )
-                  else
-                    Expanded(
-                      child: partsAsync.when(
-                        loading: () => const Center(
-                            child: CircularProgressIndicator()),
-                        error: (e, _) =>
-                            Center(child: Text('Error: $e')),
-                        data: (parts) {
-                          if (parts.isEmpty) {
-                            return const Center(
-                              child: Text(
-                                  'No hay piezas registradas para este vehículo',
-                                  style:
-                                      TextStyle(color: Colors.white38)),
-                            );
-                          }
-                          return Card(
-                            child: SingleChildScrollView(
-                              child: DataTable(
-                                columns: const [
-                                  DataColumn(label: Text('Código')),
-                                  DataColumn(label: Text('Nombre')),
-                                  DataColumn(label: Text('Precio')),
-                                  DataColumn(label: Text('Stock')),
-                                  DataColumn(label: Text('Notas')),
-                                ],
-                                rows: parts.map((p) {
-                                  final product = p.$1;
-                                  final notes = p.$2;
-                                  final isLow =
-                                      product.stock <= product.minStock;
-                                  return DataRow(cells: [
-                                    DataCell(Text(product.code,
-                                        style: const TextStyle(
-                                            fontFamily: 'monospace',
-                                            fontSize: 12,
-                                            color: Colors.white60))),
-                                    DataCell(Text(product.name)),
-                                    DataCell(Text(
-                                        '\$${product.salePrice.toStringAsFixed(2)}')),
-                                    DataCell(Text(
-                                      '${product.stock} ${product.unit}',
-                                      style: TextStyle(
-                                          color: isLow
-                                              ? Colors.orangeAccent
-                                              : Colors.white),
-                                    )),
-                                    DataCell(Text(
-                                        notes.isEmpty ? '—' : notes,
-                                        style: const TextStyle(
-                                            color: Colors.white54,
-                                            fontSize: 12))),
-                                  ]);
-                                }).toList(),
-                              ),
-                            ),
-                          );
-                        },
+                        keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true),
+                        inputFormatters: [
+                          FilteringTextInputFormatter.allow(
+                              RegExp(r'^\d+\.?\d{0,1}'))
+                        ],
                       ),
                     ),
+                    const SizedBox(width: 16),
+                    SizedBox(
+                      width: 180,
+                      child: TextFormField(
+                        controller: diameterCtrl,
+                        decoration: const InputDecoration(
+                          labelText: 'Diámetro exterior (mm) *',
+                          prefixIcon: Icon(Icons.radio_button_unchecked),
+                          suffixText: 'mm',
+                        ),
+                        keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true),
+                        inputFormatters: [
+                          FilteringTextInputFormatter.allow(
+                              RegExp(r'^\d+\.?\d{0,1}'))
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 24),
+                    // Tolerance slider
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Tolerancia: ${tolerancePct.toStringAsFixed(0)}%',
+                            style: const TextStyle(
+                                fontSize: 12, color: Colors.white70),
+                          ),
+                          Slider(
+                            value: tolerancePct,
+                            min: 1,
+                            max: 20,
+                            divisions: 19,
+                            label: '${tolerancePct.toStringAsFixed(0)}%',
+                            onChanged: onToleranceChanged,
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 16),
+                    ElevatedButton.icon(
+                      onPressed: onSearch,
+                      icon: const Icon(Icons.search),
+                      label: const Text('Buscar'),
+                    ),
+                  ]),
                 ],
               ),
             ),
-          ],
-        ),
+          ),
+          const SizedBox(height: 20),
+
+          // Results
+          Expanded(
+            child: resultsAsync.when(
+              loading: () =>
+                  const Center(child: CircularProgressIndicator()),
+              error: (e, _) => Center(child: Text('Error: $e')),
+              data: (results) {
+                if (ref.watch(_measurementQueryProvider) == null) {
+                  return const Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(Icons.straighten,
+                            color: Colors.white24, size: 64),
+                        SizedBox(height: 16),
+                        Text(
+                            'Ingresa Largo y Diámetro para buscar muelles compatibles',
+                            style: TextStyle(color: Colors.white38),
+                            textAlign: TextAlign.center),
+                      ],
+                    ),
+                  );
+                }
+                if (results.isEmpty) {
+                  return const Center(
+                    child: Text(
+                        'No se encontraron muelles con esas medidas',
+                        style: TextStyle(color: Colors.white38)),
+                  );
+                }
+
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('${results.length} resultado(s)',
+                        style: const TextStyle(
+                            color: Colors.white54, fontSize: 13)),
+                    const SizedBox(height: 8),
+                    Expanded(
+                      child: Card(
+                        child: SingleChildScrollView(
+                          child: DataTable(
+                            columns: const [
+                              DataColumn(label: Text('Código')),
+                              DataColumn(label: Text('Descripción')),
+                              DataColumn(
+                                  label: Text('Largo\n(mm)'),
+                                  numeric: true),
+                              DataColumn(
+                                  label: Text('Diámetro\n(mm)'),
+                                  numeric: true),
+                              DataColumn(
+                                  label: Text('Stock'), numeric: true),
+                              DataColumn(label: Text('Precio')),
+                              DataColumn(label: Text('Vehículos compat.')),
+                            ],
+                            rows: results.map((r) {
+                              final p = r.product;
+                              final sm = r.measurement;
+                              final isLow = p.stock <= p.minStock;
+                              return DataRow(cells: [
+                                DataCell(Row(children: [
+                                  Text(p.code,
+                                      style: const TextStyle(
+                                          fontFamily: 'monospace',
+                                          fontSize: 12,
+                                          color: Colors.white60)),
+                                  if (p.condition == 'usado') ...[
+                                    const SizedBox(width: 4),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 4, vertical: 1),
+                                      decoration: BoxDecoration(
+                                        color:
+                                            Colors.orange.withOpacity(0.2),
+                                        borderRadius:
+                                            BorderRadius.circular(4),
+                                        border: Border.all(
+                                            color: Colors.orange,
+                                            width: 0.5),
+                                      ),
+                                      child: const Text('US',
+                                          style: TextStyle(
+                                              fontSize: 9,
+                                              color: Colors.orange,
+                                              fontWeight:
+                                                  FontWeight.bold)),
+                                    ),
+                                  ],
+                                ])),
+                                DataCell(Text(p.name,
+                                    style: const TextStyle(fontSize: 13))),
+                                DataCell(Text(
+                                    sm.lengthMm.toStringAsFixed(1),
+                                    style: const TextStyle(
+                                        fontFamily: 'monospace'))),
+                                DataCell(Text(
+                                    sm.diameterMm.toStringAsFixed(1),
+                                    style: const TextStyle(
+                                        fontFamily: 'monospace'))),
+                                DataCell(Text(
+                                  '${p.stock} ${p.unit}',
+                                  style: TextStyle(
+                                      color: isLow
+                                          ? Colors.orangeAccent
+                                          : Colors.white),
+                                )),
+                                DataCell(Text(
+                                    '\$${p.salePrice.toStringAsFixed(2)}')),
+                                DataCell(Text(
+                                    r.vehicleNames ?? '—',
+                                    style: const TextStyle(
+                                        color: Colors.white54,
+                                        fontSize: 12))),
+                              ]);
+                            }).toList(),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
+          ),
+        ],
       ),
     );
   }
