@@ -49,9 +49,12 @@ class _AppShellState extends ConsumerState<AppShell> {
       body: Row(
         children: [
           // Sidebar
-          Container(
+          AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            width: _extended ? 220 : 72,
             decoration: BoxDecoration(
-              color: Theme.of(context).navigationRailTheme.backgroundColor,
+              color: Theme.of(context).navigationRailTheme.backgroundColor ??
+                  const Color(0xFF1A1A1A),
               border: const Border(
                 right: BorderSide(color: Colors.white12, width: 1),
               ),
@@ -59,9 +62,7 @@ class _AppShellState extends ConsumerState<AppShell> {
             child: Column(
               children: [
                 // App logo / header
-                AnimatedContainer(
-                  duration: const Duration(milliseconds: 200),
-                  width: _extended ? 220 : 72,
+                Padding(
                   padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 12),
                   child: Row(
                     mainAxisAlignment: _extended
@@ -131,9 +132,7 @@ class _AppShellState extends ConsumerState<AppShell> {
                 const Divider(height: 1),
 
                 // User info + actions
-                AnimatedContainer(
-                  duration: const Duration(milliseconds: 200),
-                  width: _extended ? 220 : 72,
+                Padding(
                   padding: const EdgeInsets.all(12),
                   child: Column(
                     children: [
