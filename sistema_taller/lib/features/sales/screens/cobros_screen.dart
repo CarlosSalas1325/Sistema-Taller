@@ -139,6 +139,7 @@ class _CobrosScreenState extends ConsumerState<CobrosScreen> {
                       child: DataTable(
                         columns: const [
                           DataColumn(label: Text('# Venta')),
+                          DataColumn(label: Text('Cliente')),
                           DataColumn(label: Text('Fecha')),
                           DataColumn(label: Text('Total')),
                           DataColumn(label: Text('Pagado')),
@@ -164,6 +165,8 @@ class _CobrosScreenState extends ConsumerState<CobrosScreen> {
                                   style: const TextStyle(
                                       fontFamily: 'monospace',
                                       fontSize: 12))),
+                              DataCell(Text(s.customerName ?? '—',
+                                  style: const TextStyle(fontSize: 12))),
                               DataCell(Text(dateFormat.format(s.createdAt),
                                   style: const TextStyle(fontSize: 12))),
                               DataCell(Text(currency.format(s.total))),
@@ -239,6 +242,7 @@ class _CobrosScreenState extends ConsumerState<CobrosScreen> {
                             return Column(
                               children: [
                                 _InfoRow('Venta', sale.saleNumber),
+                                _InfoRow('Cliente', sale.customerName ?? '—'),
                                 _InfoRow('Saldo',
                                     currency.format(sale.balance),
                                     color: Colors.redAccent),
@@ -268,8 +272,6 @@ class _CobrosScreenState extends ConsumerState<CobrosScreen> {
                           items: const [
                             DropdownMenuItem(
                                 value: 'efectivo', child: Text('Efectivo')),
-                            DropdownMenuItem(
-                                value: 'tarjeta', child: Text('Tarjeta')),
                             DropdownMenuItem(
                                 value: 'transferencia',
                                 child: Text('Transferencia')),

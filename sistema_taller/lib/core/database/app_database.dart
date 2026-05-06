@@ -122,6 +122,7 @@ class Sales extends Table {
   RealColumn get balance => real().withDefault(const Constant(0.0))();
   TextColumn get status =>
       text().withDefault(const Constant('pendiente'))(); // pendiente|pagado|parcial
+  TextColumn get customerName => text().nullable()();
   DateTimeColumn get createdAt =>
       dateTime().withDefault(currentDateAndTime)();
 }
@@ -207,7 +208,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(_openConnection());
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -223,6 +224,10 @@ class AppDatabase extends _$AppDatabase {
             await m.createTable(vehicleSpringSpecs);
             await m.addColumn(
                 partsCompatibility, partsCompatibility.isMeasurementMatch);
+          }
+          if (from < 3) {
+            // v3: nombre del cliente en ventas
+            await m.addColumn(sales, sales.customerName);
           }
         },
       );

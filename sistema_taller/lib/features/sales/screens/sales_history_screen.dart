@@ -105,6 +105,7 @@ class _SalesHistoryScreenState extends ConsumerState<SalesHistoryScreen> {
                         columns: const [
                           DataColumn(label: Text('# Venta')),
                           DataColumn(label: Text('Fecha')),
+                          DataColumn(label: Text('Cliente')),
                           DataColumn(label: Text('POS')),
                           DataColumn(label: Text('Tipo')),
                           DataColumn(label: Text('Subtotal')),
@@ -126,6 +127,10 @@ class _SalesHistoryScreenState extends ConsumerState<SalesHistoryScreen> {
                                     color: Colors.white60))),
                             DataCell(Text(dateFormat.format(s.createdAt),
                                 style: const TextStyle(fontSize: 12))),
+                            DataCell(Text(s.customerName ?? '—',
+                                style: const TextStyle(
+                                    fontSize: 12,
+                                    color: Colors.white70))),
                             DataCell(Container(
                               padding: const EdgeInsets.symmetric(
                                   horizontal: 6, vertical: 2),

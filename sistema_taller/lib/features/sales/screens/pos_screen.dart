@@ -39,6 +39,7 @@ class PosScreen extends ConsumerStatefulWidget {
 
 class _PosScreenState extends ConsumerState<PosScreen> {
   final _searchCtrl = TextEditingController();
+  final _customerNameCtrl = TextEditingController();
   final List<_CartItem> _cart = [];
   List _searchResults = [];
   int _discountPct = 0; // only for lealtad
@@ -137,6 +138,9 @@ class _PosScreenState extends ConsumerState<PosScreen> {
               userId: userId,
               saleType: Value(_saleType),
               posType: Value(widget.posType),
+              customerName: Value(_customerNameCtrl.text.trim().isEmpty
+                  ? null
+                  : _customerNameCtrl.text.trim()),
               discountPct: Value(isLealtad ? _discountPct.toDouble() : 0),
               subtotal: Value(subtotal),
               discountAmount: Value(discountAmount),
@@ -210,6 +214,7 @@ class _PosScreenState extends ConsumerState<PosScreen> {
           _discountPct = 0;
           _ivaApplied = false;
         });
+        _customerNameCtrl.clear();
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text('Venta $saleNumber registrada exitosamente'),
           backgroundColor: Colors.green.withOpacity(0.8),
@@ -228,6 +233,7 @@ class _PosScreenState extends ConsumerState<PosScreen> {
   @override
   void dispose() {
     _searchCtrl.dispose();
+    _customerNameCtrl.dispose();
     super.dispose();
   }
 
@@ -463,6 +469,22 @@ class _PosScreenState extends ConsumerState<PosScreen> {
                     ),
                   const SizedBox(height: 8),
 
+                  // Customer name
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: TextField(
+                        controller: _customerNameCtrl,
+                        decoration: const InputDecoration(
+                          labelText: 'Nombre del cliente (opcional)',
+                          prefixIcon: Icon(Icons.person_outline),
+                          isDense: true,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+
                   // IVA toggle
                   Card(
                     child: Padding(
@@ -533,9 +555,6 @@ class _PosScreenState extends ConsumerState<PosScreen> {
                                 DropdownMenuItem(
                                     value: 'efectivo',
                                     child: Text('Efectivo')),
-                                DropdownMenuItem(
-                                    value: 'tarjeta',
-                                    child: Text('Tarjeta')),
                                 DropdownMenuItem(
                                     value: 'transferencia',
                                     child: Text('Transferencia')),
