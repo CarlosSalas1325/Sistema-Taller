@@ -319,6 +319,7 @@ class _StatCard extends StatelessWidget {
       child: Card(
         child: Container(
           width: 220,
+            height: 170,
           padding: const EdgeInsets.all(20),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
