@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/providers/auth_provider.dart';
+import '../../core/providers/theme_provider.dart';
 
 class AppShell extends ConsumerStatefulWidget {
   final Widget child;
@@ -42,6 +43,8 @@ class _AppShellState extends ConsumerState<AppShell> {
   @override
   Widget build(BuildContext context) {
     final authState = ref.watch(authProvider);
+    final themeMode = ref.watch(themeProvider);
+    final isDark = themeMode == ThemeMode.dark;
     final items = authState.isAdmin ? _adminItems : _bodegueroItems;
     final selectedIdx = _selectedIndex(items, context);
 
@@ -190,6 +193,31 @@ class _AppShellState extends ConsumerState<AppShell> {
                             ],
                           ),
                         ),
+                      // Theme toggle
+                      Row(
+                        mainAxisAlignment: _extended
+                            ? MainAxisAlignment.start
+                            : MainAxisAlignment.center,
+                        children: [
+                          IconButton(
+                            onPressed: () =>
+                                ref.read(themeProvider.notifier).toggle(),
+                            icon: Icon(
+                              isDark ? Icons.light_mode : Icons.dark_mode,
+                              color: Colors.white54,
+                              size: 20,
+                            ),
+                            tooltip:
+                                isDark ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro',
+                          ),
+                          if (_extended)
+                            Text(
+                              isDark ? 'Tema claro' : 'Tema oscuro',
+                              style: const TextStyle(
+                                  color: Colors.white54, fontSize: 12),
+                            ),
+                        ],
+                      ),
                       Row(
                         mainAxisAlignment: _extended
                             ? MainAxisAlignment.spaceBetween
