@@ -128,11 +128,15 @@ class _CobrosScreenState extends ConsumerState<CobrosScreen> {
                   error: (e, _) => Center(child: Text('Error: $e')),
                   data: (sales) {
                     if (sales.isEmpty) {
-                      return const Center(
+                      return Center(
                           child: Padding(
-                        padding: EdgeInsets.all(32),
+                        padding: const EdgeInsets.all(32),
                         child: Text('Sin créditos pendientes',
-                            style: TextStyle(color: Colors.white38)),
+                            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurface
+                                    .withOpacity(0.6))),
                       ));
                     }
                     return SingleChildScrollView(
@@ -162,13 +166,39 @@ class _CobrosScreenState extends ConsumerState<CobrosScreen> {
                                 setState(() => _selectedSaleId = s.id),
                             cells: [
                               DataCell(Text(s.saleNumber,
-                                  style: const TextStyle(
-                                      fontFamily: 'monospace',
-                                      fontSize: 12))),
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .bodyMedium
+                                      ?.copyWith(
+                                        fontFamily: 'monospace',
+                                        fontSize: 12,
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .onSurface
+                                            .withOpacity(0.85),
+                                      ))),
                               DataCell(Text(s.customerName ?? '—',
-                                  style: const TextStyle(fontSize: 12))),
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .bodyMedium
+                                      ?.copyWith(
+                                        fontSize: 12,
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .onSurface
+                                            .withOpacity(0.8),
+                                      ))),
                               DataCell(Text(dateFormat.format(s.createdAt),
-                                  style: const TextStyle(fontSize: 12))),
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .bodyMedium
+                                      ?.copyWith(
+                                        fontSize: 12,
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .onSurface
+                                            .withOpacity(0.8),
+                                      ))),
                               DataCell(Text(currency.format(s.total))),
                               DataCell(Text(
                                   currency.format(s.paidAmount),
@@ -317,10 +347,17 @@ class _InfoRow extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(label, style: const TextStyle(color: Colors.white54, fontSize: 13)),
+          Text(label,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: Theme.of(context)
+                        .colorScheme
+                        .onSurface
+                        .withOpacity(0.65),
+                    fontSize: 13,
+                  )),
           Text(value,
               style: TextStyle(
-                  color: color ?? Colors.white,
+                  color: color ?? Theme.of(context).colorScheme.onSurface,
                   fontWeight: FontWeight.w600,
                   fontSize: 13)),
         ],

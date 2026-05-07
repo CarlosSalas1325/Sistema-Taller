@@ -54,7 +54,7 @@ class AppTheme {
           borderRadius: BorderRadius.circular(10),
           borderSide: const BorderSide(color: _primaryRed, width: 2),
         ),
-        labelStyle: const TextStyle(color: Color(0xFF555555)),
+        labelStyle: const TextStyle(color: Color(0xFF333333)),
         hintStyle: const TextStyle(color: Color(0xFF9E9E9E)),
         prefixIconColor: const Color(0xFF757575),
       ),
@@ -96,7 +96,7 @@ class AppTheme {
       dividerTheme: const DividerThemeData(color: _borderLight),
       textTheme: base.textTheme.copyWith(
         bodyMedium: const TextStyle(color: Color(0xFF1A1A1A)),
-        bodySmall: const TextStyle(color: Color(0xFF555555)),
+        bodySmall: const TextStyle(color: Color(0xFF1A1A1A)),
         titleLarge: const TextStyle(
             color: Color(0xFF1A1A1A), fontWeight: FontWeight.bold, fontSize: 22),
         titleMedium: const TextStyle(
@@ -105,7 +105,7 @@ class AppTheme {
       chipTheme: ChipThemeData(
         backgroundColor: _cardLight,
         selectedColor: _primaryRed.withOpacity(0.15),
-        labelStyle: const TextStyle(color: Color(0xFF333333)),
+        labelStyle: const TextStyle(color: Color(0xFF1A1A1A)),
         side: const BorderSide(color: _borderLight),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       ),
@@ -118,7 +118,7 @@ class AppTheme {
           return _surfaceLight;
         }),
         headingTextStyle: const TextStyle(
-            color: Color(0xFF555555), fontWeight: FontWeight.w600, fontSize: 13),
+            color: Color(0xFF1A1A1A), fontWeight: FontWeight.w600, fontSize: 13),
         dataTextStyle: const TextStyle(color: Color(0xFF1A1A1A), fontSize: 13),
         dividerThickness: 0.5,
         columnSpacing: 24,

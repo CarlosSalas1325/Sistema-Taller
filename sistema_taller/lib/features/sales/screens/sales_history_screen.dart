@@ -94,9 +94,17 @@ class _SalesHistoryScreenState extends ConsumerState<SalesHistoryScreen> {
                   }).toList();
 
                   if (filtered.isEmpty) {
-                    return const Center(
+                    return Center(
                         child: Text('Sin ventas registradas',
-                            style: TextStyle(color: Colors.white38)));
+                            style: Theme.of(context)
+                                .textTheme
+                                .bodySmall
+                                ?.copyWith(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurface
+                                      .withOpacity(0.6),
+                                )));
                   }
 
                   return Card(
@@ -121,16 +129,39 @@ class _SalesHistoryScreenState extends ConsumerState<SalesHistoryScreen> {
                           final sColor = statusColor(s.status);
                           return DataRow(cells: [
                             DataCell(Text(s.saleNumber,
-                                style: const TextStyle(
-                                    fontFamily: 'monospace',
-                                    fontSize: 12,
-                                    color: Colors.white60))),
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .bodyMedium
+                                    ?.copyWith(
+                                      fontFamily: 'monospace',
+                                      fontSize: 12,
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .onSurface
+                                          .withOpacity(0.85),
+                                    ))),
                             DataCell(Text(dateFormat.format(s.createdAt),
-                                style: const TextStyle(fontSize: 12))),
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .bodyMedium
+                                    ?.copyWith(
+                                      fontSize: 12,
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .onSurface
+                                          .withOpacity(0.85),
+                                    ))),
                             DataCell(Text(s.customerName ?? '—',
-                                style: const TextStyle(
-                                    fontSize: 12,
-                                    color: Colors.white70))),
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .bodyMedium
+                                    ?.copyWith(
+                                      fontSize: 12,
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .onSurface
+                                          .withOpacity(0.85),
+                                    ))),
                             DataCell(Container(
                               padding: const EdgeInsets.symmetric(
                                   horizontal: 6, vertical: 2),
@@ -159,17 +190,33 @@ class _SalesHistoryScreenState extends ConsumerState<SalesHistoryScreen> {
                                     style: const TextStyle(
                                         fontSize: 12,
                                         color: Colors.greenAccent))
-                                : const Text('—',
-                                    style: TextStyle(
-                                        color: Colors.white24))),
+                                : Text('—',
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .bodyMedium
+                                        ?.copyWith(
+                                          fontSize: 12,
+                                          color: Theme.of(context)
+                                              .colorScheme
+                                              .onSurface
+                                              .withOpacity(0.45),
+                                        ))),
                             DataCell(s.ivaApplied
                                 ? Text(currency.format(s.ivaAmount),
                                     style: const TextStyle(
                                         fontSize: 12,
                                         color: Colors.orangeAccent))
-                                : const Text('—',
-                                    style: TextStyle(
-                                        color: Colors.white24))),
+                                : Text('—',
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .bodyMedium
+                                        ?.copyWith(
+                                          fontSize: 12,
+                                          color: Theme.of(context)
+                                              .colorScheme
+                                              .onSurface
+                                              .withOpacity(0.45),
+                                        ))),
                             DataCell(Text(currency.format(s.total),
                                 style: const TextStyle(
                                     fontWeight: FontWeight.bold,
@@ -195,9 +242,16 @@ class _SalesHistoryScreenState extends ConsumerState<SalesHistoryScreen> {
                                       color: sColor, fontSize: 10)),
                             )),
                             DataCell(Text(r.user?.fullName ?? '—',
-                                style: const TextStyle(
-                                    fontSize: 12,
-                                    color: Colors.white60))),
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .bodyMedium
+                                    ?.copyWith(
+                                      fontSize: 12,
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .onSurface
+                                          .withOpacity(0.85),
+                                    ))),
                           ]);
                         }).toList(),
                       ),

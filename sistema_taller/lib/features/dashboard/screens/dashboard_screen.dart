@@ -228,11 +228,11 @@ class DashboardScreen extends ConsumerWidget {
                   style: Theme.of(context).textTheme.titleMedium),
               const SizedBox(height: 12),
               if (stats.recentMovements.isEmpty)
-                const Center(
+                Center(
                     child: Padding(
-                  padding: EdgeInsets.all(24),
+                  padding: const EdgeInsets.all(24),
                   child: Text('Sin movimientos recientes',
-                      style: TextStyle(color: Colors.white38)),
+                      style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withOpacity(0.4))),
                 ))
               else
                 Card(
@@ -336,19 +336,19 @@ class _StatCard extends StatelessWidget {
               const SizedBox(height: 16),
               Text(
                 value,
-                style: const TextStyle(
-                  color: Colors.white,
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurface,
                   fontSize: 24,
                   fontWeight: FontWeight.bold,
                 ),
               ),
               const SizedBox(height: 4),
               Text(title,
-                  style: const TextStyle(color: Colors.white60, fontSize: 13)),
+                  style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6), fontSize: 13)),
               if (subtitle != null)
                 Text(subtitle!,
                     style:
-                        const TextStyle(color: Colors.white38, fontSize: 11)),
+                        TextStyle(color: Theme.of(context).colorScheme.onSurface.withOpacity(0.4), fontSize: 11)),
             ],
           ),
         ),

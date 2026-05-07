@@ -342,7 +342,10 @@ class _ReportCard extends StatelessWidget {
             Text(title, style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: 6),
             Text(description,
-                style: const TextStyle(color: Colors.white54, fontSize: 13)),
+                style: Theme.of(context)
+                    .textTheme
+                    .bodySmall
+                    ?.copyWith(fontSize: 13)),
             if (extra != null) extra!,
             const SizedBox(height: 20),
             SizedBox(
