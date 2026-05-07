@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import 'package:drift/drift.dart' hide Column, Table;
 import '../../../core/providers/database_provider.dart';
 import '../../../core/constants/app_constants.dart';
+import '../../../core/widgets/table_scroll.dart';
 
 final _salesProvider = StreamProvider.autoDispose((ref) {
   final db = ref.watch(databaseProvider);
@@ -75,7 +76,7 @@ class _SalesHistoryScreenState extends ConsumerState<SalesHistoryScreen> {
           children: [
             TextField(
               decoration: const InputDecoration(
-                hintText: 'Buscar por número de venta...',
+                hintText: 'Buscar por venta, cliente o folio...',
                 prefixIcon: Icon(Icons.search),
               ),
               onChanged: (v) => setState(() => _searchQuery = v),
@@ -90,7 +91,9 @@ class _SalesHistoryScreenState extends ConsumerState<SalesHistoryScreen> {
                   final filtered = rows.where((r) {
                     final q = _searchQuery.toLowerCase();
                     return q.isEmpty ||
-                        r.sale.saleNumber.toLowerCase().contains(q);
+                        r.sale.saleNumber.toLowerCase().contains(q) ||
+                        (r.sale.customerName ?? '').toLowerCase().contains(q) ||
+                        (r.sale.folioNota ?? '').toLowerCase().contains(q);
                   }).toList();
 
                   if (filtered.isEmpty) {
@@ -99,11 +102,14 @@ class _SalesHistoryScreenState extends ConsumerState<SalesHistoryScreen> {
                             style: TextStyle(color: Colors.white38)));
                   }
 
-                  return Card(
-                    child: SingleChildScrollView(
-                      child: DataTable(
+                  return Align(
+                    alignment: Alignment.topCenter,
+                    child: Card(
+                      child: TableScroll(
+                        table: DataTable(
                         columns: const [
                           DataColumn(label: Text('# Venta')),
+                          DataColumn(label: Text('Nota')),
                           DataColumn(label: Text('Fecha')),
                           DataColumn(label: Text('Cliente')),
                           DataColumn(label: Text('POS')),
@@ -123,6 +129,10 @@ class _SalesHistoryScreenState extends ConsumerState<SalesHistoryScreen> {
                             DataCell(Text(s.saleNumber,
                                 style: const TextStyle(
                                     fontFamily: 'monospace',
+                                    fontSize: 12,
+                                    color: Colors.white60))),
+                            DataCell(Text(s.folioNota ?? '—',
+                                style: const TextStyle(
                                     fontSize: 12,
                                     color: Colors.white60))),
                             DataCell(Text(dateFormat.format(s.createdAt),
@@ -202,7 +212,8 @@ class _SalesHistoryScreenState extends ConsumerState<SalesHistoryScreen> {
                         }).toList(),
                       ),
                     ),
-                  );
+                  ),
+                );
                 },
               ),
             ),
