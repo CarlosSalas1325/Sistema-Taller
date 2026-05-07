@@ -274,8 +274,9 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
                   title: 'Reporte de Stock',
                   description:
                       'Estado actual del inventario por categoría con alertas de stock mínimo.',
-                  onGenerate: _generating ? null : _generateStockReport,
-                  isLoading: _generating,
+                      extra: const SizedBox(height: 48),
+                      onGenerate: _generating ? null : _generateStockReport,
+                      isLoading: _generating,
                 ),
               ],
             ),
@@ -322,7 +323,8 @@ class _ReportCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Card(
       child: Container(
-        width: 320,
+        width: 420,
+        height: 290,
         padding: const EdgeInsets.all(24),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
