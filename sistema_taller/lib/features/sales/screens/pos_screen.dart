@@ -40,6 +40,7 @@ class PosScreen extends ConsumerStatefulWidget {
 class _PosScreenState extends ConsumerState<PosScreen> {
   final _searchCtrl = TextEditingController();
   final _customerNameCtrl = TextEditingController();
+  final _primerAbonoCtrl = TextEditingController();
   final List<_CartItem> _cart = [];
   List _searchResults = [];
   int _discountPct = 0; // only for lealtad
@@ -57,6 +58,14 @@ class _PosScreenState extends ConsumerState<PosScreen> {
   double get ivaAmount =>
       _ivaApplied ? afterDiscount * AppConstants.ivaRate : 0.0;
   double get total => afterDiscount + ivaAmount;
+
+  double get _primerAbonoAmount {
+    final v = double.tryParse(
+            _primerAbonoCtrl.text.trim().replaceAll(',', '.')) ??
+        0.0;
+    if (total <= 0) return 0.0;
+    return v.clamp(0.0, total);
+  }
 
   Future<void> _search(String query) async {
     if (query.isEmpty) {
@@ -148,12 +157,18 @@ class _PosScreenState extends ConsumerState<PosScreen> {
               ivaAmount: Value(ivaAmount),
               total: Value(total),
               paidAmount: Value(
-                  _saleType == AppConstants.saleTypeContado ? total : 0),
+                  _saleType == AppConstants.saleTypeContado
+                      ? total
+                      : _primerAbonoAmount),
               balance: Value(
-                  _saleType == AppConstants.saleTypeContado ? 0 : total),
+                  _saleType == AppConstants.saleTypeContado
+                      ? 0
+                      : total - _primerAbonoAmount),
               status: Value(_saleType == AppConstants.saleTypeContado
                   ? AppConstants.saleStatusPagado
-                  : AppConstants.saleStatusPendiente),
+                  : _primerAbonoAmount > 0
+                      ? AppConstants.saleStatusParcial
+                      : AppConstants.saleStatusPendiente),
             ),
           );
 
@@ -196,7 +211,7 @@ class _PosScreenState extends ConsumerState<PosScreen> {
         }
       }
 
-      // Register payment if contado
+      // Register payment
       if (_saleType == AppConstants.saleTypeContado) {
         await db.into(db.payments).insert(
               PaymentsCompanion.insert(
@@ -206,19 +221,64 @@ class _PosScreenState extends ConsumerState<PosScreen> {
                 userId: userId,
               ),
             );
+      } else if (_primerAbonoAmount > 0) {
+        await db.into(db.payments).insert(
+              PaymentsCompanion.insert(
+                saleId: saleId,
+                method: Value(_payMethod),
+                amount: _primerAbonoAmount,
+                userId: userId,
+              ),
+            );
       }
 
       if (mounted) {
+        // Capture snapshots before clearing state
+        final cartSnapshot = List<_CartItem>.from(_cart);
+        final customerNameSnapshot = _customerNameCtrl.text.trim();
+        final saleTypeSnapshot = _saleType;
+        final payMethodSnapshot = _payMethod;
+        final primerAbonoSnapshot = _primerAbonoAmount;
+        final discountPctSnapshot = _discountPct;
+        final subtotalSnapshot = subtotal;
+        final discountAmountSnapshot = discountAmount;
+        final ivaAppliedSnapshot = _ivaApplied;
+        final ivaAmountSnapshot = ivaAmount;
+        final totalSnapshot = total;
+
         setState(() {
           _cart.clear();
           _discountPct = 0;
           _ivaApplied = false;
+          _loading = false;
         });
         _customerNameCtrl.clear();
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text('Venta $saleNumber registrada exitosamente'),
-          backgroundColor: Colors.green.withOpacity(0.8),
-        ));
+        _primerAbonoCtrl.clear();
+
+        if (mounted) {
+          await showDialog(
+            context: context,
+            barrierDismissible: false,
+            builder: (_) => _SaleReceiptDialog(
+              saleNumber: saleNumber,
+              posType: widget.posType,
+              customerName: customerNameSnapshot.isEmpty
+                  ? null
+                  : customerNameSnapshot,
+              items: cartSnapshot,
+              isLealtad: isLealtad,
+              discountPct: discountPctSnapshot,
+              subtotal: subtotalSnapshot,
+              discountAmount: discountAmountSnapshot,
+              ivaApplied: ivaAppliedSnapshot,
+              ivaAmount: ivaAmountSnapshot,
+              total: totalSnapshot,
+              saleType: saleTypeSnapshot,
+              payMethod: payMethodSnapshot,
+              primerAbono: primerAbonoSnapshot,
+            ),
+          );
+        }
       }
     } catch (e) {
       if (mounted) {
@@ -234,6 +294,7 @@ class _PosScreenState extends ConsumerState<PosScreen> {
   void dispose() {
     _searchCtrl.dispose();
     _customerNameCtrl.dispose();
+    _primerAbonoCtrl.dispose();
     super.dispose();
   }
 
@@ -437,8 +498,9 @@ class _PosScreenState extends ConsumerState<PosScreen> {
             // Right: totals + options
             SizedBox(
               width: 320,
-              child: Column(
-                children: [
+              child: SingleChildScrollView(
+                child: Column(
+                  children: [
                   // Discount (lealtad only)
                   if (isLealtad)
                     Card(
@@ -564,6 +626,26 @@ class _PosScreenState extends ConsumerState<PosScreen> {
                               decoration: const InputDecoration(isDense: true),
                             ),
                           ],
+                          if (_saleType == AppConstants.saleTypeCredito) ...[
+                            const Divider(),
+                            const Text('Primer abono (opcional)',
+                                style: TextStyle(
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 13)),
+                            const SizedBox(height: 8),
+                            TextField(
+                              controller: _primerAbonoCtrl,
+                              keyboardType:
+                                  const TextInputType.numberWithOptions(
+                                      decimal: true),
+                              decoration: const InputDecoration(
+                                labelText: 'Monto del abono',
+                                prefixIcon: Icon(Icons.payments_outlined),
+                                isDense: true,
+                              ),
+                              onChanged: (_) => setState(() {}),
+                            ),
+                          ],
                         ],
                       ),
                     ),
@@ -639,6 +721,7 @@ class _PosScreenState extends ConsumerState<PosScreen> {
                 ],
               ),
             ),
+          ),
           ],
         ),
       ),
@@ -682,6 +765,365 @@ class _TotalRow extends StatelessWidget {
               fontSize: isBold ? 18 : 13,
               fontWeight:
                   isBold ? FontWeight.bold : FontWeight.normal,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ─── Sale Receipt Dialog ──────────────────────────────────────────────────────
+
+class _SaleReceiptDialog extends StatelessWidget {
+  final String saleNumber;
+  final String posType;
+  final String? customerName;
+  final List<_CartItem> items;
+  final bool isLealtad;
+  final int discountPct;
+  final double subtotal;
+  final double discountAmount;
+  final bool ivaApplied;
+  final double ivaAmount;
+  final double total;
+  final String saleType;
+  final String payMethod;
+  final double primerAbono;
+
+  const _SaleReceiptDialog({
+    required this.saleNumber,
+    required this.posType,
+    required this.customerName,
+    required this.items,
+    required this.isLealtad,
+    required this.discountPct,
+    required this.subtotal,
+    required this.discountAmount,
+    required this.ivaApplied,
+    required this.ivaAmount,
+    required this.total,
+    required this.saleType,
+    required this.payMethod,
+    required this.primerAbono,
+  });
+
+  String _payMethodLabel(String m) {
+    switch (m) {
+      case AppConstants.payMethodEfectivo:
+        return 'Efectivo';
+      case AppConstants.payMethodTransferencia:
+        return 'Transferencia';
+      default:
+        return m;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final currency = NumberFormat.currency(symbol: r'$', decimalDigits: 2);
+    final isCredito = saleType == AppConstants.saleTypeCredito;
+    final balance = isCredito ? total - primerAbono : 0.0;
+    final primary = Theme.of(context).colorScheme.primary;
+    final onSurface = Theme.of(context).colorScheme.onSurface;
+    final now = DateFormat('dd/MM/yyyy HH:mm').format(DateTime.now());
+
+    return Dialog(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 460, maxHeight: 640),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // ── Header ──
+            Container(
+              width: double.infinity,
+              padding:
+                  const EdgeInsets.symmetric(vertical: 24, horizontal: 24),
+              decoration: BoxDecoration(
+                color: primary,
+                borderRadius:
+                    const BorderRadius.vertical(top: Radius.circular(16)),
+              ),
+              child: Column(
+                children: [
+                  Container(
+                    width: 56,
+                    height: 56,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withOpacity(0.2),
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(Icons.check_rounded,
+                        color: Colors.white, size: 32),
+                  ),
+                  const SizedBox(height: 10),
+                  const Text(
+                    'Venta Registrada',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    saleNumber,
+                    style: const TextStyle(
+                      color: Colors.white70,
+                      fontSize: 12,
+                      letterSpacing: 1.5,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(now,
+                      style: const TextStyle(
+                          color: Colors.white54, fontSize: 11)),
+                ],
+              ),
+            ),
+
+            // ── Body ──
+            Flexible(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(24, 20, 24, 8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Type badges
+                    Row(children: [
+                      _ReceiptBadge(
+                        label: isLealtad ? 'LEALTAD' : 'GENERAL',
+                        color: isLealtad ? Colors.amber : Colors.blue,
+                      ),
+                      const SizedBox(width: 8),
+                      _ReceiptBadge(
+                        label: isCredito ? 'CRÉDITO' : 'CONTADO',
+                        color: isCredito ? Colors.orange : Colors.green,
+                      ),
+                    ]),
+
+                    if (customerName != null) ...[
+                      const SizedBox(height: 12),
+                      Row(children: [
+                        Icon(Icons.person_outline,
+                            size: 15,
+                            color: onSurface.withOpacity(0.5)),
+                        const SizedBox(width: 6),
+                        Text(
+                          customerName!,
+                          style: TextStyle(
+                              fontSize: 13,
+                              color: onSurface.withOpacity(0.8)),
+                        ),
+                      ]),
+                    ],
+
+                    const SizedBox(height: 16),
+
+                    // Items list
+                    Text(
+                      'ARTÍCULOS',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: onSurface.withOpacity(0.4),
+                        letterSpacing: 1,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    ...items.map((item) => Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 3),
+                          child: Row(children: [
+                            Container(
+                              width: 22,
+                              height: 22,
+                              decoration: BoxDecoration(
+                                color: primary.withOpacity(0.12),
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                              child: Center(
+                                child: Text(
+                                  '${item.qty}',
+                                  style: TextStyle(
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.bold,
+                                      color: primary),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(item.name,
+                                  style: TextStyle(
+                                      fontSize: 13, color: onSurface)),
+                            ),
+                            Text(
+                              currency.format(item.subtotal),
+                              style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w500,
+                                  color: onSurface),
+                            ),
+                          ]),
+                        )),
+
+                    const SizedBox(height: 16),
+                    Divider(color: onSurface.withOpacity(0.12)),
+                    const SizedBox(height: 4),
+
+                    // Financial breakdown
+                    _ReceiptRow(
+                        label: 'Subtotal',
+                        value: currency.format(subtotal),
+                        onSurface: onSurface),
+                    if (isLealtad && discountPct > 0)
+                      _ReceiptRow(
+                        label: 'Descuento ($discountPct%)',
+                        value: '- ${currency.format(discountAmount)}',
+                        valueColor: Colors.green,
+                        onSurface: onSurface,
+                      ),
+                    if (ivaApplied)
+                      _ReceiptRow(
+                        label: 'IVA (16%)',
+                        value: '+ ${currency.format(ivaAmount)}',
+                        valueColor: Colors.orange,
+                        onSurface: onSurface,
+                      ),
+                    const SizedBox(height: 4),
+                    _ReceiptRow(
+                      label: 'TOTAL',
+                      value: currency.format(total),
+                      isBold: true,
+                      valueColor: primary,
+                      onSurface: onSurface,
+                    ),
+
+                    const SizedBox(height: 12),
+                    Divider(color: onSurface.withOpacity(0.12)),
+                    const SizedBox(height: 4),
+
+                    // Payment info
+                    if (!isCredito)
+                      _ReceiptRow(
+                        label: 'Método de pago',
+                        value: _payMethodLabel(payMethod),
+                        onSurface: onSurface,
+                      ),
+                    if (isCredito) ...[
+                      if (primerAbono > 0)
+                        _ReceiptRow(
+                          label: 'Primer abono',
+                          value: currency.format(primerAbono),
+                          valueColor: Colors.green,
+                          onSurface: onSurface,
+                        ),
+                      _ReceiptRow(
+                        label:
+                            balance > 0 ? 'Balance pendiente' : 'Saldado',
+                        value: currency.format(balance),
+                        isBold: balance > 0,
+                        valueColor:
+                            balance > 0 ? Colors.orange : Colors.green,
+                        onSurface: onSurface,
+                      ),
+                    ],
+                    const SizedBox(height: 8),
+                  ],
+                ),
+              ),
+            ),
+
+            // ── Footer ──
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 8, 24, 20),
+              child: SizedBox(
+                width: double.infinity,
+                height: 46,
+                child: ElevatedButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: const Text(
+                    'Nueva venta',
+                    style: TextStyle(
+                        fontWeight: FontWeight.bold, fontSize: 15),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ReceiptBadge extends StatelessWidget {
+  final String label;
+  final Color color;
+  const _ReceiptBadge({required this.label, required this.color});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: color.withOpacity(0.13),
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: color.withOpacity(0.4)),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          color: color,
+          fontSize: 11,
+          fontWeight: FontWeight.bold,
+          letterSpacing: 1,
+        ),
+      ),
+    );
+  }
+}
+
+class _ReceiptRow extends StatelessWidget {
+  final String label;
+  final String value;
+  final bool isBold;
+  final Color? valueColor;
+  final Color onSurface;
+
+  const _ReceiptRow({
+    required this.label,
+    required this.value,
+    required this.onSurface,
+    this.isBold = false,
+    this.valueColor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 3),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: isBold ? 14 : 13,
+              fontWeight:
+                  isBold ? FontWeight.bold : FontWeight.normal,
+              color: onSurface.withOpacity(isBold ? 0.85 : 0.55),
+            ),
+          ),
+          Text(
+            value,
+            style: TextStyle(
+              fontSize: isBold ? 16 : 13,
+              fontWeight:
+                  isBold ? FontWeight.bold : FontWeight.normal,
+              color: valueColor ?? onSurface,
             ),
           ),
         ],
