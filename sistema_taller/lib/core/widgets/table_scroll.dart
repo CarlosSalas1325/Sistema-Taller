@@ -42,28 +42,36 @@ class _TableScrollState extends State<TableScroll> {
       );
     }
 
-    // Correct nesting for dual scrollbars on Flutter desktop:
-    // Both Scrollbars wrap both ScrollViews.
-    // Outer Scrollbar (horizontal) listens at depth == 1 because the
-    // horizontal SCS is nested inside the vertical SCS, so its notifications
-    // bubble through the vertical SCS and arrive here at depth 1.
-    return Scrollbar(
-      controller: _hCtrl,
-      thumbVisibility: true,
-      notificationPredicate: (n) => n.depth == 1,
-      child: Scrollbar(
-        controller: _vCtrl,
-        thumbVisibility: true,
-        child: SingleChildScrollView(
-          controller: _vCtrl,
-          scrollDirection: Axis.vertical,
-          child: SingleChildScrollView(
-            controller: _hCtrl,
-            scrollDirection: Axis.horizontal,
-            child: widget.table,
+    // LayoutBuilder lets us know the available width so we can force the
+    // table to fill it (minWidth). When the table content is wider than the
+    // available space it will still scroll horizontally.
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final minWidth =
+            constraints.maxWidth.isFinite ? constraints.maxWidth : 0.0;
+
+        return Scrollbar(
+          controller: _hCtrl,
+          thumbVisibility: true,
+          notificationPredicate: (n) => n.depth == 1,
+          child: Scrollbar(
+            controller: _vCtrl,
+            thumbVisibility: true,
+            child: SingleChildScrollView(
+              controller: _vCtrl,
+              scrollDirection: Axis.vertical,
+              child: SingleChildScrollView(
+                controller: _hCtrl,
+                scrollDirection: Axis.horizontal,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minWidth: minWidth),
+                  child: widget.table,
+                ),
+              ),
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }
