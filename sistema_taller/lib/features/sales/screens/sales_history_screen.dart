@@ -146,6 +146,17 @@ class _SalesHistoryScreenState extends ConsumerState<SalesHistoryScreen> {
                                           .onSurface
                                           .withOpacity(0.85),
                                     ))),
+                            DataCell(Text(s.folioNota ?? '—',
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .bodyMedium
+                                    ?.copyWith(
+                                      fontSize: 12,
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .onSurface
+                                          .withOpacity(0.85),
+                                    ))),
                             DataCell(Text(dateFormat.format(s.createdAt),
                                 style: Theme.of(context)
                                     .textTheme

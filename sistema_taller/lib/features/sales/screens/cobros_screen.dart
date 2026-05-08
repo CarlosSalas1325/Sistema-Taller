@@ -141,6 +141,13 @@ class _CobrosScreenState extends ConsumerState<CobrosScreen> {
                                     .withOpacity(0.6))),
                       ));
                     }
+                    final filtered = sales.where((s) {
+                      if (_searchQuery.isEmpty) return true;
+                      final q = _searchQuery.toLowerCase();
+                      return (s.customerName ?? '').toLowerCase().contains(q) ||
+                          s.saleNumber.toLowerCase().contains(q) ||
+                          (s.folioNota ?? '').toLowerCase().contains(q);
+                    }).toList();
                     return Column(
                       children: [
                         Padding(
@@ -153,145 +160,94 @@ class _CobrosScreenState extends ConsumerState<CobrosScreen> {
                               prefixIcon: Icon(Icons.search),
                               isDense: true,
                             ),
-                            onSelectChanged: (_) =>
-                                setState(() => _selectedSaleId = s.id),
-                            cells: [
-                              DataCell(Text(s.saleNumber,
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .bodyMedium
-                                      ?.copyWith(
-                                        fontFamily: 'monospace',
-                                        fontSize: 12,
-                                        color: Theme.of(context)
-                                            .colorScheme
-                                            .onSurface
-                                            .withOpacity(0.85),
-                                      ))),
-                              DataCell(Text(s.customerName ?? '—',
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .bodyMedium
-                                      ?.copyWith(
-                                        fontSize: 12,
-                                        color: Theme.of(context)
-                                            .colorScheme
-                                            .onSurface
-                                            .withOpacity(0.8),
-                                      ))),
-                              DataCell(Text(dateFormat.format(s.createdAt),
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .bodyMedium
-                                      ?.copyWith(
-                                        fontSize: 12,
-                                        color: Theme.of(context)
-                                            .colorScheme
-                                            .onSurface
-                                            .withOpacity(0.8),
-                                      ))),
-                              DataCell(Text(currency.format(s.total))),
-                              DataCell(Text(
-                                  currency.format(s.paidAmount),
-                                  style: const TextStyle(
-                                      color: Colors.greenAccent))),
-                              DataCell(Text(
-                                  currency.format(s.balance),
-                                  style: const TextStyle(
-                                      color: Colors.redAccent,
-                                      fontWeight: FontWeight.bold))),
-                              DataCell(Container(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 6, vertical: 2),
-                                decoration: BoxDecoration(
-                                  color: (s.status ==
-                                              AppConstants
-                                                  .saleStatusParcial
-                                          ? Colors.orange
-                                          : Colors.red)
-                                      .withOpacity(0.15),
-                                  borderRadius: BorderRadius.circular(4),
-                                ),
-                                child: Text(s.status.toUpperCase(),
-                                    style: TextStyle(
-                                      fontSize: 10,
-                                      color: s.status ==
-                                              AppConstants.saleStatusParcial
-                                          ? Colors.orangeAccent
-                                          : Colors.redAccent,
-                                    )),
-                              )),
-                            ],
-                            rows: filtered.map((s) {
-                              final isSelected = _selectedSaleId == s.id;
-                              return DataRow(
-                                selected: isSelected,
-                                color: WidgetStateProperty.resolveWith(
-                                  (states) => isSelected
-                                      ? Theme.of(context)
-                                          .colorScheme
-                                          .primary
-                                          .withOpacity(0.15)
-                                      : null,
-                                ),
-                                onSelectChanged: (_) =>
-                                    setState(() => _selectedSaleId = s.id),
-                                cells: [
-                                  DataCell(Text(s.saleNumber,
-                                      style: const TextStyle(
-                                          fontFamily: 'monospace',
-                                          fontSize: 12))),
-                                  DataCell(Text(s.folioNota ?? '—',
-                                      style: const TextStyle(
-                                          fontSize: 12,
-                                          color: Colors.white70))),
-                                  DataCell(Text(s.customerName ?? '—',
-                                      style: const TextStyle(
-                                          fontSize: 12))),
-                                  DataCell(Text(
-                                      dateFormat.format(s.createdAt),
-                                      style: const TextStyle(
-                                          fontSize: 12))),
-                                  DataCell(
-                                      Text(currency.format(s.total))),
-                                  DataCell(Text(
-                                      currency.format(s.paidAmount),
-                                      style: const TextStyle(
-                                          color: Colors.greenAccent))),
-                                  DataCell(Text(
-                                      currency.format(s.balance),
-                                      style: const TextStyle(
-                                          color: Colors.redAccent,
-                                          fontWeight:
-                                              FontWeight.bold))),
-                                  DataCell(Container(
-                                    padding: const EdgeInsets.symmetric(
-                                        horizontal: 6, vertical: 2),
-                                    decoration: BoxDecoration(
-                                      color: (s.status ==
-                                                  AppConstants
-                                                      .saleStatusParcial
-                                              ? Colors.orange
-                                              : Colors.red)
-                                          .withOpacity(0.15),
-                                      borderRadius:
-                                          BorderRadius.circular(4),
-                                    ),
-                                    child: Text(
-                                        s.status.toUpperCase(),
-                                        style: TextStyle(
-                                          fontSize: 10,
-                                          color: s.status ==
-                                                  AppConstants
-                                                      .saleStatusParcial
-                                              ? Colors.orangeAccent
-                                              : Colors.redAccent,
-                                        )),
-                                  )),
-                                ],
-                              );
-                            }).toList(),
+                            onChanged: (v) =>
+                                setState(() => _searchQuery = v),
                           ),
+                        ),
+                        Expanded(
+                          child: TableScroll(
+                            table: DataTable(
+                              showCheckboxColumn: false,
+                              columns: const [
+                                DataColumn(label: Text('Venta')),
+                                DataColumn(label: Text('Nota')),
+                                DataColumn(label: Text('Cliente')),
+                                DataColumn(label: Text('Fecha')),
+                                DataColumn(label: Text('Total')),
+                                DataColumn(label: Text('Abonado')),
+                                DataColumn(label: Text('Saldo')),
+                                DataColumn(label: Text('Estado')),
+                              ],
+                              rows: filtered.map((s) {
+                                final isSelected = _selectedSaleId == s.id;
+                                return DataRow(
+                                  selected: isSelected,
+                                  color: WidgetStateProperty.resolveWith(
+                                    (states) => isSelected
+                                        ? Theme.of(context)
+                                            .colorScheme
+                                            .primary
+                                            .withOpacity(0.15)
+                                        : null,
+                                  ),
+                                  onSelectChanged: (_) =>
+                                      setState(() => _selectedSaleId = s.id),
+                                  cells: [
+                                    DataCell(Text(s.saleNumber,
+                                        style: const TextStyle(
+                                            fontFamily: 'monospace',
+                                            fontSize: 12))),
+                                    DataCell(Text(s.folioNota ?? '—',
+                                        style: const TextStyle(
+                                            fontSize: 12,
+                                            color: Colors.white70))),
+                                    DataCell(Text(s.customerName ?? '—',
+                                        style: const TextStyle(
+                                            fontSize: 12))),
+                                    DataCell(Text(
+                                        dateFormat.format(s.createdAt),
+                                        style: const TextStyle(
+                                            fontSize: 12))),
+                                    DataCell(
+                                        Text(currency.format(s.total))),
+                                    DataCell(Text(
+                                        currency.format(s.paidAmount),
+                                        style: const TextStyle(
+                                            color: Colors.greenAccent))),
+                                    DataCell(Text(
+                                        currency.format(s.balance),
+                                        style: const TextStyle(
+                                            color: Colors.redAccent,
+                                            fontWeight:
+                                                FontWeight.bold))),
+                                    DataCell(Container(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 6, vertical: 2),
+                                      decoration: BoxDecoration(
+                                        color: (s.status ==
+                                                    AppConstants
+                                                        .saleStatusParcial
+                                                ? Colors.orange
+                                                : Colors.red)
+                                            .withOpacity(0.15),
+                                        borderRadius:
+                                            BorderRadius.circular(4),
+                                      ),
+                                      child: Text(
+                                          s.status.toUpperCase(),
+                                          style: TextStyle(
+                                            fontSize: 10,
+                                            color: s.status ==
+                                                    AppConstants
+                                                        .saleStatusParcial
+                                                ? Colors.orangeAccent
+                                                : Colors.redAccent,
+                                          )),
+                                    )),
+                                  ],
+                                );
+                              }).toList(),
+                            ),
                           ),
                         ),
                       ],
