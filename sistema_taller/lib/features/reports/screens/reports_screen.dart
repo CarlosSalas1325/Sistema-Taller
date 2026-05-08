@@ -1,6 +1,11 @@
+import 'dart:typed_data';
+
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
@@ -69,16 +74,9 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
         build: (ctx) => [
           pw.Header(
             level: 0,
-            child: pw.Row(
-              mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-              children: [
-                pw.Text('Sistema Taller',
-                    style: pw.TextStyle(
-                        fontSize: 22, fontWeight: pw.FontWeight.bold)),
-                pw.Text('Reporte de Ventas',
-                    style: const pw.TextStyle(fontSize: 14)),
-              ],
-            ),
+            child: pw.Text('Reporte de Ventas',
+                style: pw.TextStyle(
+                    fontSize: 22, fontWeight: pw.FontWeight.bold)),
           ),
           pw.SizedBox(height: 8),
           pw.Text(
@@ -134,7 +132,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
         ],
       ));
 
-      await Printing.layoutPdf(onLayout: (_) => pdf.save());
+      await _previewPdf(pdf, 'Reporte de Ventas');
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context)
@@ -169,10 +167,10 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
             child: pw.Row(
               mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
               children: [
-                pw.Text('Sistema Taller',
+                pw.Text('Reporte de Stock',
                     style: pw.TextStyle(
                         fontSize: 22, fontWeight: pw.FontWeight.bold)),
-                pw.Text('Reporte de Stock',
+                pw.Text('Sistema Taller',
                     style: const pw.TextStyle(fontSize: 14)),
               ],
             ),
@@ -210,7 +208,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
         ],
       ));
 
-      await Printing.layoutPdf(onLayout: (_) => pdf.save());
+      await _previewPdf(pdf, 'Reporte de Stock');
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context)
@@ -219,6 +217,18 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
     } finally {
       if (mounted) setState(() => _generating = false);
     }
+  }
+
+  Future<void> _previewPdf(pw.Document pdf, String title) async {
+    if (!mounted) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (ctx) => _PdfPreviewScreen(
+          title: title,
+          buildPdf: (_) => pdf.save(),
+        ),
+      ),
+    );
   }
 
   @override
@@ -298,6 +308,61 @@ pw.Widget _pdfStat(String label, String value) {
           style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey600)),
     ],
   );
+}
+
+class _PdfPreviewScreen extends StatelessWidget {
+  final String title;
+  final Future<Uint8List> Function(PdfPageFormat) buildPdf;
+
+  const _PdfPreviewScreen({
+    required this.title,
+    required this.buildPdf,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text(title)),
+      body: PdfPreview(
+        build: buildPdf,
+        pdfFileName: '$title.pdf',
+        allowPrinting: false,
+        allowSharing: false,
+        canChangePageFormat: false,
+        canChangeOrientation: false,
+        canDebug: false,
+        useActions: true,
+        actions: [
+          IconButton(
+            icon: Icon(Icons.download_outlined,
+                color: Theme.of(context).colorScheme.onSurface),
+            tooltip: 'Descargar PDF',
+            onPressed: () async {
+              try {
+                final bytes = await buildPdf(PdfPageFormat.a4);
+                final downloadsDir = await getDownloadsDirectory();
+                if (downloadsDir == null) {
+                  throw Exception('No se pudo obtener la carpeta de descargas.');
+                }
+
+                final filePath = '${downloadsDir.path}/$title.pdf';
+                final file = File(filePath);
+                await file.writeAsBytes(bytes);
+
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text('PDF descargado en: $filePath')),
+                );
+              } catch (e) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text('Error al descargar: $e')),
+                );
+              }
+            },
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _ReportCard extends StatelessWidget {

@@ -490,9 +490,9 @@ class _PosScreenState extends ConsumerState<PosScreen> {
                     Container(
                       constraints: const BoxConstraints(maxHeight: 200),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF16213E),
+                        color: Theme.of(context).colorScheme.surface,
                         borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: Colors.white12),
+                        border: Border.all(color: Theme.of(context).dividerColor),
                       ),
                       child: ListView.builder(
                         shrinkWrap: true,
@@ -518,15 +518,15 @@ class _PosScreenState extends ConsumerState<PosScreen> {
                               isProduct
                                   ? '${item.code} · Stock: ${item.stock}'
                                   : item.code,
-                              style: const TextStyle(
-                                  fontSize: 11, color: Colors.white38),
+                              style: TextStyle(
+                                  fontSize: 11, color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6)),
                             ),
                             trailing: Text(
                               currency.format(isProduct
                                   ? item.salePrice
                                   : item.price),
-                              style: const TextStyle(
-                                  color: Colors.white70,
+                              style: TextStyle(
+                                  color: Theme.of(context).colorScheme.onSurface,
                                   fontWeight: FontWeight.bold),
                             ),
                             onTap: () => _addToCart(r),
@@ -541,15 +541,15 @@ class _PosScreenState extends ConsumerState<PosScreen> {
                   Expanded(
                     child: Card(
                       child: _cart.isEmpty
-                          ? const Center(
+                          ? Center(
                               child: Column(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
                                   Icon(Icons.shopping_cart_outlined,
-                                      color: Colors.white24, size: 48),
+                                      color: Theme.of(context).colorScheme.onSurface.withOpacity(0.24), size: 48),
                                   SizedBox(height: 12),
                                   Text('Carrito vacío',
-                                      style: TextStyle(color: Colors.white38)),
+                                      style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withOpacity(0.38))),
                                 ],
                               ),
                             )
@@ -576,9 +576,9 @@ class _PosScreenState extends ConsumerState<PosScreen> {
                                             style: const TextStyle(
                                                 fontSize: 13)),
                                         Text(item.code,
-                                            style: const TextStyle(
+                                            style: TextStyle(
                                                 fontSize: 11,
-                                                color: Colors.white38)),
+                                                color: Theme.of(context).colorScheme.onSurface.withOpacity(0.38))),
                                       ],
                                     )),
                                     DataCell(Text(
@@ -946,7 +946,7 @@ class _TotalRow extends StatelessWidget {
           Text(
             label,
             style: TextStyle(
-              color: Colors.white70,
+              color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7),
               fontSize: isBold ? 15 : 13,
               fontWeight:
                   isBold ? FontWeight.bold : FontWeight.normal,
@@ -955,7 +955,7 @@ class _TotalRow extends StatelessWidget {
           Text(
             value,
             style: TextStyle(
-              color: valueColor ?? Colors.white,
+              color: valueColor ?? Theme.of(context).colorScheme.onSurface,
               fontSize: isBold ? 18 : 13,
               fontWeight:
                   isBold ? FontWeight.bold : FontWeight.normal,
@@ -1087,17 +1087,17 @@ class _SaleReceiptDialog extends StatelessWidget {
                     width: 56,
                     height: 56,
                     decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.2),
+                      color: Theme.of(context).colorScheme.onPrimary.withOpacity(0.2),
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(Icons.check_rounded,
-                        color: Colors.white, size: 32),
+                    child: Icon(Icons.check_rounded,
+                        color: Theme.of(context).colorScheme.onPrimary, size: 32),
                   ),
                   const SizedBox(height: 10),
-                  const Text(
+                  Text(
                     'Venta Registrada',
                     style: TextStyle(
-                      color: Colors.white,
+                      color: Theme.of(context).colorScheme.onPrimary,
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
                     ),
@@ -1105,8 +1105,8 @@ class _SaleReceiptDialog extends StatelessWidget {
                   const SizedBox(height: 4),
                   Text(
                     saleNumber,
-                    style: const TextStyle(
-                      color: Colors.white70,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onPrimary.withOpacity(0.7),
                       fontSize: 12,
                       letterSpacing: 1.5,
                       fontWeight: FontWeight.w500,
@@ -1114,8 +1114,8 @@ class _SaleReceiptDialog extends StatelessWidget {
                   ),
                   const SizedBox(height: 2),
                   Text(now,
-                      style: const TextStyle(
-                          color: Colors.white54, fontSize: 11)),
+                      style: TextStyle(
+                          color: Theme.of(context).colorScheme.onPrimary.withOpacity(0.54), fontSize: 11)),
                 ],
               ),
             ),

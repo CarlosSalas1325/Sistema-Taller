@@ -494,13 +494,16 @@ class _DialogRow extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Text(label,
-              style: const TextStyle(fontSize: 13, color: Colors.white54)),
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    fontSize: 13,
+                    color: Theme.of(context).colorScheme.onSurface.withOpacity(0.65),
+                  )),
           Text(value,
               style: TextStyle(
                 fontSize: 13,
                 fontFamily: mono ? 'monospace' : null,
                 fontWeight: bold ? FontWeight.bold : FontWeight.normal,
-                color: valueColor ?? Colors.white,
+                color: valueColor ?? Theme.of(context).colorScheme.onSurface,
               )),
         ],
       ),

@@ -98,7 +98,7 @@ class DashboardScreen extends ConsumerWidget {
         actions: [
           Text(
             DateFormat('dd/MM/yyyy').format(DateTime.now()),
-            style: const TextStyle(color: Colors.white60, fontSize: 13),
+            style: TextStyle(color: Theme.of(context).appBarTheme.foregroundColor, fontSize: 13),
           ),
           const SizedBox(width: 16),
         ],

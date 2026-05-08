@@ -34,6 +34,101 @@ class SalesHistoryScreen extends ConsumerStatefulWidget {
 class _SalesHistoryScreenState extends ConsumerState<SalesHistoryScreen> {
   String _searchQuery = '';
 
+  void _showSaleDetailsDialog(BuildContext context, dynamic sale) {
+    final currency = NumberFormat.currency(symbol: r'$', decimalDigits: 2);
+    showDialog<void>(
+      context: context,
+      builder: (ctx) {
+        return AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+          insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+          titlePadding: const EdgeInsets.fromLTRB(24, 24, 24, 0),
+          contentPadding: const EdgeInsets.fromLTRB(24, 24, 24, 0),
+          actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          title: Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.primary.withOpacity(0.12),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(Icons.receipt_long_outlined,
+                    color: Theme.of(context).colorScheme.primary),
+              ),
+              const SizedBox(width: 12),
+              const Expanded(
+                child: Text(
+                  'Más información',
+                  style: TextStyle(fontWeight: FontWeight.w700, fontSize: 18),
+                ),
+              ),
+            ],
+          ),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.surfaceVariant,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: Theme.of(context).dividerColor,
+                    ),
+                  ),
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const _DetailSectionTitle('Datos del cliente'),
+                      _DetailRow(label: 'Cliente', value: sale.customerName ?? '—'),
+                      _DetailRow(label: 'RFC', value: sale.fiscalRfc ?? 'Sin RFC'),
+                      _DetailRow(label: 'Correo', value: sale.fiscalEmail ?? 'Sin correo'),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Container(
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.surfaceVariant,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: Theme.of(context).dividerColor,
+                    ),
+                  ),
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const _DetailSectionTitle('Montos'),
+                      _DetailRow(label: 'Subtotal', value: currency.format(sale.subtotal)),
+                      _DetailRow(label: 'Descuento', value: sale.discountAmount > 0 ? '- ${currency.format(sale.discountAmount)}' : '—'),
+                      _DetailRow(label: 'IVA', value: sale.ivaApplied ? currency.format(sale.ivaAmount) : '—'),
+                      _DetailRow(label: 'Total', value: currency.format(sale.total)),
+                      _DetailRow(label: 'Balance', value: sale.balance > 0 ? currency.format(sale.balance) : 'Pagado'),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actionsAlignment: MainAxisAlignment.end,
+          actions: [
+            IconButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              icon: Icon(Icons.close, size: 20, color: Theme.of(context).colorScheme.primary),
+              splashRadius: 18,
+              tooltip: 'Cerrar',
+            ),
+          ],
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final salesAsync = ref.watch(_salesProvider);
@@ -259,36 +354,16 @@ class _SalesHistoryScreenState extends ConsumerState<SalesHistoryScreen> {
                                   style: TextStyle(
                                       color: sColor, fontSize: 10)),
                             )),
-                            // Datos fiscales
-                            DataCell(s.ivaApplied
-                                ? Tooltip(
-                                    message: [
-                                      if (s.fiscalRfc != null)
-                                        'RFC: ${s.fiscalRfc}',
-                                      if (s.fiscalEmail != null)
-                                        'Correo: ${s.fiscalEmail}',
-                                      if (s.fiscalRfc == null &&
-                                          s.fiscalEmail == null)
-                                        'Sin datos',
-                                    ].join('\n'),
-                                    child: Row(children: [
-                                      const Icon(Icons.article_outlined,
-                                          size: 13,
-                                          color: Colors.orangeAccent),
-                                      const SizedBox(width: 4),
-                                      Text(
-                                        s.fiscalRfc ?? 'Sin RFC',
-                                        style: const TextStyle(
-                                            fontSize: 11,
-                                            color: Colors.orangeAccent,
-                                            fontFamily: 'monospace'),
-                                      ),
-                                    ]),
-                                  )
-                                : const Text('—',
-                                    style: TextStyle(
-                                        color: Colors.white24,
-                                        fontSize: 12))),
+                            // Más información
+                            DataCell(TextButton.icon(
+                              onPressed: () => _showSaleDetailsDialog(context, s),
+                              icon: const Icon(Icons.info_outline, size: 16),
+                              label: const Text('Más info', style: TextStyle(fontSize: 12)),
+                              style: TextButton.styleFrom(
+                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+                                foregroundColor: Theme.of(context).colorScheme.primary,
+                              ),
+                            )),
                             DataCell(Text(r.user?.fullName ?? '—',
                                 style: Theme.of(context)
                                     .textTheme
@@ -310,6 +385,70 @@ class _SalesHistoryScreenState extends ConsumerState<SalesHistoryScreen> {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _DetailRow extends StatelessWidget {
+  final String label;
+  final String value;
+
+  const _DetailRow({
+    required this.label,
+    required this.value,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            flex: 3,
+            child: Text(
+              '$label:',
+              style: TextStyle(
+                fontWeight: FontWeight.w700,
+                color: Theme.of(context).colorScheme.onSurface,
+              ),
+            ),
+          ),
+          Expanded(
+            flex: 4,
+            child: SelectableText(
+              value,
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.onSurface.withOpacity(0.85),
+                fontWeight: FontWeight.w500,
+              ),
+              showCursor: true,
+              cursorColor: Theme.of(context).colorScheme.primary,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _DetailSectionTitle extends StatelessWidget {
+  final String title;
+  const _DetailSectionTitle(this.title);
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Text(
+        title,
+        style: TextStyle(
+          fontSize: 14,
+          fontWeight: FontWeight.w700,
+          color: Theme.of(context).colorScheme.primary,
         ),
       ),
     );
