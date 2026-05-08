@@ -123,6 +123,7 @@ class Sales extends Table {
   TextColumn get status =>
       text().withDefault(const Constant('pendiente'))(); // pendiente|pagado|parcial
   TextColumn get customerName => text().nullable()();
+  TextColumn get folioNota => text().nullable()();
   DateTimeColumn get createdAt =>
       dateTime().withDefault(currentDateAndTime)();
 }
@@ -208,7 +209,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(_openConnection());
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -228,6 +229,10 @@ class AppDatabase extends _$AppDatabase {
           if (from < 3) {
             // v3: nombre del cliente en ventas
             await m.addColumn(sales, sales.customerName);
+          }
+          if (from < 4) {
+            // v4: folio de nota física
+            await m.addColumn(sales, sales.folioNota);
           }
         },
       );
