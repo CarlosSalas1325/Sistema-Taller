@@ -45,6 +45,22 @@ final _compatiblePartsProvider = FutureProvider.autoDispose((ref) async {
       .toList();
 });
 
+// ── By-application provider ───────────────────────────────────────────────
+
+final _appSearchQueryProvider = StateProvider<String>((ref) => '');
+
+final _appSearchResultsProvider =
+    FutureProvider.autoDispose<List<Product>>((ref) async {
+  final query = ref.watch(_appSearchQueryProvider).trim();
+  if (query.isEmpty) return [];
+  final db = ref.watch(databaseProvider);
+  return (db.select(db.products)
+        ..where((p) =>
+            p.applications.like('%$query%') & p.isActive.equals(true))
+        ..orderBy([(p) => OrderingTerm.asc(p.name)]))
+      .get();
+});
+
 // ── By-measurements providers ──────────────────────────────────────────────
 
 class _MeasurementQuery {
@@ -135,10 +151,13 @@ class _CompatibilityScreenState extends ConsumerState<CompatibilityScreen>
   final _diameterCtrl = TextEditingController();
   double _tolerancePct = 5.0;
 
+  // Application tab state
+  final _appSearchCtrl = TextEditingController();
+
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 2, vsync: this);
+    _tabController = TabController(length: 3, vsync: this);
   }
 
   @override
@@ -146,6 +165,7 @@ class _CompatibilityScreenState extends ConsumerState<CompatibilityScreen>
     _tabController.dispose();
     _lengthCtrl.dispose();
     _diameterCtrl.dispose();
+    _appSearchCtrl.dispose();
     super.dispose();
   }
 
@@ -170,6 +190,7 @@ class _CompatibilityScreenState extends ConsumerState<CompatibilityScreen>
         bottom: TabBar(
           controller: _tabController,
           tabs: const [
+            Tab(icon: Icon(Icons.search), text: 'Por Aplicación'),
             Tab(icon: Icon(Icons.directions_car_outlined), text: 'Por Vehículo'),
             Tab(icon: Icon(Icons.straighten), text: 'Por Medidas'),
           ],
@@ -178,6 +199,7 @@ class _CompatibilityScreenState extends ConsumerState<CompatibilityScreen>
       body: TabBarView(
         controller: _tabController,
         children: [
+          _ApplicationTab(searchCtrl: _appSearchCtrl),
           _VehicleTab(),
           _MeasurementsTab(
             lengthCtrl: _lengthCtrl,
@@ -663,6 +685,212 @@ class _MeasurementsTab extends ConsumerWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+// ── Tab 0: Por Aplicación ────────────────────────────────────────────────────
+
+class _ApplicationTab extends ConsumerStatefulWidget {
+  final TextEditingController searchCtrl;
+  const _ApplicationTab({required this.searchCtrl});
+
+  @override
+  ConsumerState<_ApplicationTab> createState() => _ApplicationTabState();
+}
+
+class _ApplicationTabState extends ConsumerState<_ApplicationTab> {
+  void _search() {
+    ref.read(_appSearchQueryProvider.notifier).state =
+        widget.searchCtrl.text.trim();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final resultsAsync = ref.watch(_appSearchResultsProvider);
+    final query = ref.watch(_appSearchQueryProvider);
+
+    return Padding(
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Search bar
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: widget.searchCtrl,
+                      decoration: const InputDecoration(
+                        labelText: 'Buscar por vehículo',
+                        prefixIcon: Icon(Icons.directions_car_outlined),
+                        hintText: 'Ej: Tsuru, Civic, Sentra...',
+                      ),
+                      onSubmitted: (_) => _search(),
+                    ),
+                  ),
+                  const SizedBox(width: 16),
+                  ElevatedButton.icon(
+                    onPressed: _search,
+                    icon: const Icon(Icons.search),
+                    label: const Text('Buscar'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 20),
+
+          // Results
+          Expanded(
+            child: query.isEmpty
+                ? const Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(Icons.directions_car_outlined,
+                            color: Colors.white24, size: 64),
+                        SizedBox(height: 16),
+                        Text(
+                            'Escribe el nombre del vehículo y presiona Buscar',
+                            style: TextStyle(color: Colors.white38),
+                            textAlign: TextAlign.center),
+                      ],
+                    ),
+                  )
+                : resultsAsync.when(
+                    loading: () =>
+                        const Center(child: CircularProgressIndicator()),
+                    error: (e, _) => Center(child: Text('Error: $e')),
+                    data: (products) {
+                      if (products.isEmpty) {
+                        return Center(
+                          child: Text(
+                              'Sin resultados para "$query"',
+                              style:
+                                  const TextStyle(color: Colors.white38)),
+                        );
+                      }
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '${products.length} pieza(s) compatibles con "$query"',
+                            style: const TextStyle(
+                                color: Colors.white54, fontSize: 13),
+                          ),
+                          const SizedBox(height: 8),
+                          Expanded(
+                            child: Card(
+                              child: TableScroll(
+                                table: DataTable(
+                                  columns: const [
+                                    DataColumn(label: Text('Código')),
+                                    DataColumn(label: Text('Nombre')),
+                                    DataColumn(label: Text('Precio')),
+                                    DataColumn(label: Text('Stock')),
+                                    DataColumn(
+                                        label: Text('Aplicaciones')),
+                                  ],
+                                  rows: products.map((p) {
+                                    final isLow =
+                                        p.stock <= p.minStock;
+                                    return DataRow(cells: [
+                                      DataCell(Text(p.code,
+                                          style: const TextStyle(
+                                              fontFamily: 'monospace',
+                                              fontSize: 12,
+                                              color: Colors.white60))),
+                                      DataCell(Text(p.name)),
+                                      DataCell(Text(
+                                          '\$${p.salePrice.toStringAsFixed(2)}')),
+                                      DataCell(Text(
+                                        '${p.stock} ${p.unit}',
+                                        style: TextStyle(
+                                            color: isLow
+                                                ? Colors.orangeAccent
+                                                : Colors.white),
+                                      )),
+                                      DataCell(p.applications.isEmpty
+                                        ? const Text('—',
+                                            style: TextStyle(
+                                                color: Colors.white38))
+                                        : _ApplicationsCell(
+                                            p.applications)),
+                                    ]);
+                                  }).toList(),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      );
+                    },
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ── Applications cell: muestra hasta 2 vehículos + "+N más" con tooltip ─────
+
+class _ApplicationsCell extends StatelessWidget {
+  final String applications;
+  const _ApplicationsCell(this.applications);
+
+  @override
+  Widget build(BuildContext context) {
+    final vehicles = applications
+        .split(',')
+        .map((v) => v.trim())
+        .where((v) => v.isNotEmpty)
+        .toList();
+
+    const maxVisible = 2;
+    final visible = vehicles.take(maxVisible).toList();
+    final extra = vehicles.length - maxVisible;
+
+    Widget content = Wrap(
+      spacing: 4,
+      runSpacing: 2,
+      children: [
+        ...visible.map((v) => Container(
+              padding:
+                  const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+              decoration: BoxDecoration(
+                color: Colors.blueGrey.withOpacity(0.25),
+                borderRadius: BorderRadius.circular(4),
+              ),
+              child: Text(v,
+                  style:
+                      const TextStyle(fontSize: 11, color: Colors.white70)),
+            )),
+        if (extra > 0)
+          Container(
+            padding:
+                const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+            decoration: BoxDecoration(
+              color: Colors.white.withOpacity(0.08),
+              borderRadius: BorderRadius.circular(4),
+            ),
+            child: Text('+$extra más',
+                style: const TextStyle(
+                    fontSize: 11, color: Colors.white38)),
+          ),
+      ],
+    );
+
+    if (vehicles.length <= maxVisible) return content;
+
+    return Tooltip(
+      message: vehicles.join('\n'),
+      preferBelow: true,
+      child: content,
     );
   }
 }

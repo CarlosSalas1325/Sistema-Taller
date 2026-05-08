@@ -42,6 +42,8 @@ class _PosScreenState extends ConsumerState<PosScreen> {
   final _searchCtrl = TextEditingController();
   final _customerNameCtrl = TextEditingController();
   final _folioNotaCtrl = TextEditingController();
+  final _fiscalRfcCtrl = TextEditingController();
+  final _fiscalEmailCtrl = TextEditingController();
   final _primerAbonoCtrl = TextEditingController();
   final List<_CartItem> _cart = [];
   List _searchResults = [];
@@ -136,6 +138,108 @@ class _PosScreenState extends ConsumerState<PosScreen> {
 
   Future<void> _checkout() async {
     if (_cart.isEmpty) return;
+
+    // ── Diálogo de confirmación ──────────────────────────────────────────
+    final currency = NumberFormat.currency(symbol: r'$', decimalDigits: 2);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) {
+        final customerName = _customerNameCtrl.text.trim();
+        final folio = _folioNotaCtrl.text.trim();
+        return AlertDialog(
+          title: const Row(
+            children: [
+              Icon(Icons.receipt_long_outlined, size: 20),
+              SizedBox(width: 8),
+              Text('Confirmar venta'),
+            ],
+          ),
+          content: SizedBox(
+            width: 380,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Divider(),
+                // Cart items summary
+                ..._cart.map((item) => Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 2),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              '${item.qty}× ${item.name}',
+                              style: const TextStyle(fontSize: 13),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          Text(
+                            currency.format(item.subtotal),
+                            style: const TextStyle(
+                                fontSize: 13,
+                                fontFamily: 'monospace'),
+                          ),
+                        ],
+                      ),
+                    )),
+                const Divider(),
+                if (customerName.isNotEmpty)
+                  _PosDialogRow('Cliente', customerName),
+                if (folio.isNotEmpty) _PosDialogRow('Nota', folio),
+                _PosDialogRow(
+                    'Tipo',
+                    _saleType == AppConstants.saleTypeContado
+                        ? 'Contado'
+                        : 'Crédito'),
+                _PosDialogRow('Pago', _payMethod.toUpperCase()),
+                const SizedBox(height: 4),
+                const Divider(),
+                _PosDialogRow('Subtotal', currency.format(subtotal)),
+                if (discountAmount > 0)
+                  _PosDialogRow(
+                    'Descuento ($_discountPct%)',
+                    '- ${currency.format(discountAmount)}',
+                    valueColor: Colors.orange.shade700,
+                  ),
+                if (_ivaApplied)
+                  _PosDialogRow(
+                    'IVA (${(AppConstants.ivaRate * 100).toStringAsFixed(0)}%)',
+                    '+ ${currency.format(ivaAmount)}',
+                  ),
+                const SizedBox(height: 2),
+                _PosDialogRow(
+                  'TOTAL',
+                  currency.format(total),
+                  bold: true,
+                  valueColor: Colors.green.shade600,
+                ),
+                if (_saleType == AppConstants.saleTypeCredito &&
+                    _primerAbonoAmount > 0)
+                  _PosDialogRow(
+                    'Primer abono',
+                    currency.format(_primerAbonoAmount),
+                    valueColor: Colors.blue.shade600,
+                  ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: const Text('Cancelar'),
+            ),
+            ElevatedButton.icon(
+              onPressed: () => Navigator.of(ctx).pop(true),
+              icon: const Icon(Icons.check_circle_outline, size: 18),
+              label: const Text('Confirmar venta'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (confirmed != true || !mounted) return;
+
     setState(() => _loading = true);
     final db = ref.read(databaseProvider);
     final userId = ref.read(authProvider).currentUser!.id;
@@ -155,6 +259,12 @@ class _PosScreenState extends ConsumerState<PosScreen> {
               folioNota: Value(_folioNotaCtrl.text.trim().isEmpty
                   ? null
                   : _folioNotaCtrl.text.trim()),
+              fiscalRfc: Value(_ivaApplied && _fiscalRfcCtrl.text.trim().isNotEmpty
+                  ? _fiscalRfcCtrl.text.trim()
+                  : null),
+              fiscalEmail: Value(_ivaApplied && _fiscalEmailCtrl.text.trim().isNotEmpty
+                  ? _fiscalEmailCtrl.text.trim()
+                  : null),
               discountPct: Value(isLealtad ? _discountPct.toDouble() : 0),
               subtotal: Value(subtotal),
               discountAmount: Value(discountAmount),
@@ -242,6 +352,8 @@ class _PosScreenState extends ConsumerState<PosScreen> {
         final cartSnapshot = List<_CartItem>.from(_cart);
         final customerNameSnapshot = _customerNameCtrl.text.trim();
         final folioNotaSnapshot = _folioNotaCtrl.text.trim();
+        final fiscalRfcSnapshot = _fiscalRfcCtrl.text.trim();
+        final fiscalEmailSnapshot = _fiscalEmailCtrl.text.trim();
         final saleTypeSnapshot = _saleType;
         final payMethodSnapshot = _payMethod;
         final primerAbonoSnapshot = _primerAbonoAmount;
@@ -260,6 +372,8 @@ class _PosScreenState extends ConsumerState<PosScreen> {
         });
         _customerNameCtrl.clear();
         _folioNotaCtrl.clear();
+        _fiscalRfcCtrl.clear();
+        _fiscalEmailCtrl.clear();
         _primerAbonoCtrl.clear();
 
         if (mounted) {
@@ -273,6 +387,12 @@ class _PosScreenState extends ConsumerState<PosScreen> {
                   ? null
                   : customerNameSnapshot,
               folioNota: folioNotaSnapshot.isEmpty ? null : folioNotaSnapshot,
+              fiscalRfc: ivaAppliedSnapshot && fiscalRfcSnapshot.isNotEmpty
+                  ? fiscalRfcSnapshot
+                  : null,
+              fiscalEmail: ivaAppliedSnapshot && fiscalEmailSnapshot.isNotEmpty
+                  ? fiscalEmailSnapshot
+                  : null,
               items: cartSnapshot,
               isLealtad: isLealtad,
               discountPct: discountPctSnapshot,
@@ -303,6 +423,8 @@ class _PosScreenState extends ConsumerState<PosScreen> {
     _searchCtrl.dispose();
     _customerNameCtrl.dispose();
     _folioNotaCtrl.dispose();
+    _fiscalRfcCtrl.dispose();
+    _fiscalEmailCtrl.dispose();
     _primerAbonoCtrl.dispose();
     super.dispose();
   }
@@ -586,9 +708,59 @@ class _PosScreenState extends ConsumerState<PosScreen> {
                       ),
                     ),
                   ),
-                  const SizedBox(height: 8),
 
-                  // Sale type
+                  // Datos fiscales (visible solo con IVA activo)
+                  if (_ivaApplied)
+                    Card(
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
+                        side: BorderSide(
+                            color: Colors.orangeAccent.withOpacity(0.5)),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(children: const [
+                              Icon(Icons.article_outlined,
+                                  size: 16, color: Colors.orangeAccent),
+                              SizedBox(width: 6),
+                              Text('Datos para factura',
+                                  style: TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w600,
+                                      color: Colors.orangeAccent)),
+                            ]),
+                            const SizedBox(height: 12),
+                            TextField(
+                              controller: _fiscalRfcCtrl,
+                              decoration: const InputDecoration(
+                                labelText: 'RFC / Constancia de situación fiscal',
+                                prefixIcon:
+                                    Icon(Icons.badge_outlined),
+                                isDense: true,
+                                hintText: 'Ej: XAXX010101000',
+                              ),
+                              textCapitalization:
+                                  TextCapitalization.characters,
+                            ),
+                            const SizedBox(height: 12),
+                            TextField(
+                              controller: _fiscalEmailCtrl,
+                              decoration: const InputDecoration(
+                                labelText: 'Correo electrónico',
+                                prefixIcon:
+                                    Icon(Icons.email_outlined),
+                                isDense: true,
+                                hintText: 'cliente@correo.com',
+                              ),
+                              keyboardType: TextInputType.emailAddress,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
                   Card(
                     child: Padding(
                       padding: const EdgeInsets.all(16),
@@ -795,6 +967,42 @@ class _TotalRow extends StatelessWidget {
   }
 }
 
+// ─── Confirmation dialog row ─────────────────────────────────────────────────
+
+class _PosDialogRow extends StatelessWidget {
+  final String label;
+  final String value;
+  final bool bold;
+  final Color? valueColor;
+  const _PosDialogRow(this.label, this.value,
+      {this.bold = false, this.valueColor});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(label,
+              style: TextStyle(
+                  fontSize: 13,
+                  color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7))),
+          Text(
+            value,
+            style: TextStyle(
+              fontSize: 13,
+              fontFamily: 'monospace',
+              fontWeight: bold ? FontWeight.bold : FontWeight.normal,
+              color: valueColor,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 // ─── Sale Receipt Dialog ──────────────────────────────────────────────────────
 
 class _SaleReceiptDialog extends StatelessWidget {
@@ -802,6 +1010,8 @@ class _SaleReceiptDialog extends StatelessWidget {
   final String posType;
   final String? customerName;
   final String? folioNota;
+  final String? fiscalRfc;
+  final String? fiscalEmail;
   final List<_CartItem> items;
   final bool isLealtad;
   final int discountPct;
@@ -819,6 +1029,8 @@ class _SaleReceiptDialog extends StatelessWidget {
     required this.posType,
     required this.customerName,
     required this.folioNota,
+    this.fiscalRfc,
+    this.fiscalEmail,
     required this.items,
     required this.isLealtad,
     required this.discountPct,
@@ -958,6 +1170,51 @@ class _SaleReceiptDialog extends StatelessWidget {
                               color: onSurface.withOpacity(0.8)),
                         ),
                       ]),
+                    ],
+
+                    // Datos fiscales
+                    if (fiscalRfc != null || fiscalEmail != null) ...[
+                      const SizedBox(height: 10),
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: Colors.orangeAccent.withOpacity(0.07),
+                          borderRadius: BorderRadius.circular(6),
+                          border: Border.all(
+                              color: Colors.orangeAccent.withOpacity(0.35)),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Row(children: [
+                              Icon(Icons.article_outlined,
+                                  size: 13, color: Colors.orangeAccent),
+                              SizedBox(width: 4),
+                              Text('Datos para factura',
+                                  style: TextStyle(
+                                      fontSize: 11,
+                                      color: Colors.orangeAccent,
+                                      fontWeight: FontWeight.w600)),
+                            ]),
+                            if (fiscalRfc != null) ...[
+                              const SizedBox(height: 4),
+                              Text('RFC: $fiscalRfc',
+                                  style: TextStyle(
+                                      fontSize: 12,
+                                      color: onSurface.withOpacity(0.8),
+                                      fontFamily: 'monospace')),
+                            ],
+                            if (fiscalEmail != null) ...[
+                              const SizedBox(height: 2),
+                              Text('Correo: $fiscalEmail',
+                                  style: TextStyle(
+                                      fontSize: 12,
+                                      color: onSurface.withOpacity(0.8))),
+                            ],
+                          ],
+                        ),
+                      ),
                     ],
 
                     const SizedBox(height: 16),

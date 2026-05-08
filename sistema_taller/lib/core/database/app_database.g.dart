@@ -844,6 +844,18 @@ class $ProductsTable extends Products with TableInfo<$ProductsTable, Product> {
     requiredDuringInsert: false,
     defaultValue: const Constant('nuevo'),
   );
+  static const VerificationMeta _applicationsMeta = const VerificationMeta(
+    'applications',
+  );
+  @override
+  late final GeneratedColumn<String> applications = GeneratedColumn<String>(
+    'applications',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
   static const VerificationMeta _isActiveMeta = const VerificationMeta(
     'isActive',
   );
@@ -883,6 +895,7 @@ class $ProductsTable extends Products with TableInfo<$ProductsTable, Product> {
     minStock,
     unit,
     condition,
+    applications,
     isActive,
     createdAt,
   ];
@@ -966,6 +979,15 @@ class $ProductsTable extends Products with TableInfo<$ProductsTable, Product> {
         condition.isAcceptableOrUnknown(data['condition']!, _conditionMeta),
       );
     }
+    if (data.containsKey('applications')) {
+      context.handle(
+        _applicationsMeta,
+        applications.isAcceptableOrUnknown(
+          data['applications']!,
+          _applicationsMeta,
+        ),
+      );
+    }
     if (data.containsKey('is_active')) {
       context.handle(
         _isActiveMeta,
@@ -1027,6 +1049,10 @@ class $ProductsTable extends Products with TableInfo<$ProductsTable, Product> {
         DriftSqlType.string,
         data['${effectivePrefix}condition'],
       )!,
+      applications: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}applications'],
+      )!,
       isActive: attachedDatabase.typeMapping.read(
         DriftSqlType.bool,
         data['${effectivePrefix}is_active'],
@@ -1055,6 +1081,7 @@ class Product extends DataClass implements Insertable<Product> {
   final int minStock;
   final String unit;
   final String condition;
+  final String applications;
   final bool isActive;
   final DateTime createdAt;
   const Product({
@@ -1068,6 +1095,7 @@ class Product extends DataClass implements Insertable<Product> {
     required this.minStock,
     required this.unit,
     required this.condition,
+    required this.applications,
     required this.isActive,
     required this.createdAt,
   });
@@ -1084,6 +1112,7 @@ class Product extends DataClass implements Insertable<Product> {
     map['min_stock'] = Variable<int>(minStock);
     map['unit'] = Variable<String>(unit);
     map['condition'] = Variable<String>(condition);
+    map['applications'] = Variable<String>(applications);
     map['is_active'] = Variable<bool>(isActive);
     map['created_at'] = Variable<DateTime>(createdAt);
     return map;
@@ -1101,6 +1130,7 @@ class Product extends DataClass implements Insertable<Product> {
       minStock: Value(minStock),
       unit: Value(unit),
       condition: Value(condition),
+      applications: Value(applications),
       isActive: Value(isActive),
       createdAt: Value(createdAt),
     );
@@ -1122,6 +1152,7 @@ class Product extends DataClass implements Insertable<Product> {
       minStock: serializer.fromJson<int>(json['minStock']),
       unit: serializer.fromJson<String>(json['unit']),
       condition: serializer.fromJson<String>(json['condition']),
+      applications: serializer.fromJson<String>(json['applications']),
       isActive: serializer.fromJson<bool>(json['isActive']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
     );
@@ -1140,6 +1171,7 @@ class Product extends DataClass implements Insertable<Product> {
       'minStock': serializer.toJson<int>(minStock),
       'unit': serializer.toJson<String>(unit),
       'condition': serializer.toJson<String>(condition),
+      'applications': serializer.toJson<String>(applications),
       'isActive': serializer.toJson<bool>(isActive),
       'createdAt': serializer.toJson<DateTime>(createdAt),
     };
@@ -1156,6 +1188,7 @@ class Product extends DataClass implements Insertable<Product> {
     int? minStock,
     String? unit,
     String? condition,
+    String? applications,
     bool? isActive,
     DateTime? createdAt,
   }) => Product(
@@ -1169,6 +1202,7 @@ class Product extends DataClass implements Insertable<Product> {
     minStock: minStock ?? this.minStock,
     unit: unit ?? this.unit,
     condition: condition ?? this.condition,
+    applications: applications ?? this.applications,
     isActive: isActive ?? this.isActive,
     createdAt: createdAt ?? this.createdAt,
   );
@@ -1188,6 +1222,9 @@ class Product extends DataClass implements Insertable<Product> {
       minStock: data.minStock.present ? data.minStock.value : this.minStock,
       unit: data.unit.present ? data.unit.value : this.unit,
       condition: data.condition.present ? data.condition.value : this.condition,
+      applications: data.applications.present
+          ? data.applications.value
+          : this.applications,
       isActive: data.isActive.present ? data.isActive.value : this.isActive,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
     );
@@ -1206,6 +1243,7 @@ class Product extends DataClass implements Insertable<Product> {
           ..write('minStock: $minStock, ')
           ..write('unit: $unit, ')
           ..write('condition: $condition, ')
+          ..write('applications: $applications, ')
           ..write('isActive: $isActive, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
@@ -1224,6 +1262,7 @@ class Product extends DataClass implements Insertable<Product> {
     minStock,
     unit,
     condition,
+    applications,
     isActive,
     createdAt,
   );
@@ -1241,6 +1280,7 @@ class Product extends DataClass implements Insertable<Product> {
           other.minStock == this.minStock &&
           other.unit == this.unit &&
           other.condition == this.condition &&
+          other.applications == this.applications &&
           other.isActive == this.isActive &&
           other.createdAt == this.createdAt);
 }
@@ -1256,6 +1296,7 @@ class ProductsCompanion extends UpdateCompanion<Product> {
   final Value<int> minStock;
   final Value<String> unit;
   final Value<String> condition;
+  final Value<String> applications;
   final Value<bool> isActive;
   final Value<DateTime> createdAt;
   const ProductsCompanion({
@@ -1269,6 +1310,7 @@ class ProductsCompanion extends UpdateCompanion<Product> {
     this.minStock = const Value.absent(),
     this.unit = const Value.absent(),
     this.condition = const Value.absent(),
+    this.applications = const Value.absent(),
     this.isActive = const Value.absent(),
     this.createdAt = const Value.absent(),
   });
@@ -1283,6 +1325,7 @@ class ProductsCompanion extends UpdateCompanion<Product> {
     this.minStock = const Value.absent(),
     this.unit = const Value.absent(),
     this.condition = const Value.absent(),
+    this.applications = const Value.absent(),
     this.isActive = const Value.absent(),
     this.createdAt = const Value.absent(),
   }) : code = Value(code),
@@ -1300,6 +1343,7 @@ class ProductsCompanion extends UpdateCompanion<Product> {
     Expression<int>? minStock,
     Expression<String>? unit,
     Expression<String>? condition,
+    Expression<String>? applications,
     Expression<bool>? isActive,
     Expression<DateTime>? createdAt,
   }) {
@@ -1314,6 +1358,7 @@ class ProductsCompanion extends UpdateCompanion<Product> {
       if (minStock != null) 'min_stock': minStock,
       if (unit != null) 'unit': unit,
       if (condition != null) 'condition': condition,
+      if (applications != null) 'applications': applications,
       if (isActive != null) 'is_active': isActive,
       if (createdAt != null) 'created_at': createdAt,
     });
@@ -1330,6 +1375,7 @@ class ProductsCompanion extends UpdateCompanion<Product> {
     Value<int>? minStock,
     Value<String>? unit,
     Value<String>? condition,
+    Value<String>? applications,
     Value<bool>? isActive,
     Value<DateTime>? createdAt,
   }) {
@@ -1344,6 +1390,7 @@ class ProductsCompanion extends UpdateCompanion<Product> {
       minStock: minStock ?? this.minStock,
       unit: unit ?? this.unit,
       condition: condition ?? this.condition,
+      applications: applications ?? this.applications,
       isActive: isActive ?? this.isActive,
       createdAt: createdAt ?? this.createdAt,
     );
@@ -1382,6 +1429,9 @@ class ProductsCompanion extends UpdateCompanion<Product> {
     if (condition.present) {
       map['condition'] = Variable<String>(condition.value);
     }
+    if (applications.present) {
+      map['applications'] = Variable<String>(applications.value);
+    }
     if (isActive.present) {
       map['is_active'] = Variable<bool>(isActive.value);
     }
@@ -1404,6 +1454,7 @@ class ProductsCompanion extends UpdateCompanion<Product> {
           ..write('minStock: $minStock, ')
           ..write('unit: $unit, ')
           ..write('condition: $condition, ')
+          ..write('applications: $applications, ')
           ..write('isActive: $isActive, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
@@ -4101,6 +4152,28 @@ class $SalesTable extends Sales with TableInfo<$SalesTable, Sale> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _fiscalRfcMeta = const VerificationMeta(
+    'fiscalRfc',
+  );
+  @override
+  late final GeneratedColumn<String> fiscalRfc = GeneratedColumn<String>(
+    'fiscal_rfc',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _fiscalEmailMeta = const VerificationMeta(
+    'fiscalEmail',
+  );
+  @override
+  late final GeneratedColumn<String> fiscalEmail = GeneratedColumn<String>(
+    'fiscal_email',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -4131,6 +4204,8 @@ class $SalesTable extends Sales with TableInfo<$SalesTable, Sale> {
     status,
     customerName,
     folioNota,
+    fiscalRfc,
+    fiscalEmail,
     createdAt,
   ];
   @override
@@ -4251,6 +4326,21 @@ class $SalesTable extends Sales with TableInfo<$SalesTable, Sale> {
         folioNota.isAcceptableOrUnknown(data['folio_nota']!, _folioNotaMeta),
       );
     }
+    if (data.containsKey('fiscal_rfc')) {
+      context.handle(
+        _fiscalRfcMeta,
+        fiscalRfc.isAcceptableOrUnknown(data['fiscal_rfc']!, _fiscalRfcMeta),
+      );
+    }
+    if (data.containsKey('fiscal_email')) {
+      context.handle(
+        _fiscalEmailMeta,
+        fiscalEmail.isAcceptableOrUnknown(
+          data['fiscal_email']!,
+          _fiscalEmailMeta,
+        ),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -4330,6 +4420,14 @@ class $SalesTable extends Sales with TableInfo<$SalesTable, Sale> {
         DriftSqlType.string,
         data['${effectivePrefix}folio_nota'],
       ),
+      fiscalRfc: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}fiscal_rfc'],
+      ),
+      fiscalEmail: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}fiscal_email'],
+      ),
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
@@ -4360,6 +4458,8 @@ class Sale extends DataClass implements Insertable<Sale> {
   final String status;
   final String? customerName;
   final String? folioNota;
+  final String? fiscalRfc;
+  final String? fiscalEmail;
   final DateTime createdAt;
   const Sale({
     required this.id,
@@ -4378,6 +4478,8 @@ class Sale extends DataClass implements Insertable<Sale> {
     required this.status,
     this.customerName,
     this.folioNota,
+    this.fiscalRfc,
+    this.fiscalEmail,
     required this.createdAt,
   });
   @override
@@ -4402,6 +4504,12 @@ class Sale extends DataClass implements Insertable<Sale> {
     }
     if (!nullToAbsent || folioNota != null) {
       map['folio_nota'] = Variable<String>(folioNota);
+    }
+    if (!nullToAbsent || fiscalRfc != null) {
+      map['fiscal_rfc'] = Variable<String>(fiscalRfc);
+    }
+    if (!nullToAbsent || fiscalEmail != null) {
+      map['fiscal_email'] = Variable<String>(fiscalEmail);
     }
     map['created_at'] = Variable<DateTime>(createdAt);
     return map;
@@ -4429,6 +4537,12 @@ class Sale extends DataClass implements Insertable<Sale> {
       folioNota: folioNota == null && nullToAbsent
           ? const Value.absent()
           : Value(folioNota),
+      fiscalRfc: fiscalRfc == null && nullToAbsent
+          ? const Value.absent()
+          : Value(fiscalRfc),
+      fiscalEmail: fiscalEmail == null && nullToAbsent
+          ? const Value.absent()
+          : Value(fiscalEmail),
       createdAt: Value(createdAt),
     );
   }
@@ -4455,6 +4569,8 @@ class Sale extends DataClass implements Insertable<Sale> {
       status: serializer.fromJson<String>(json['status']),
       customerName: serializer.fromJson<String?>(json['customerName']),
       folioNota: serializer.fromJson<String?>(json['folioNota']),
+      fiscalRfc: serializer.fromJson<String?>(json['fiscalRfc']),
+      fiscalEmail: serializer.fromJson<String?>(json['fiscalEmail']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
     );
   }
@@ -4478,6 +4594,8 @@ class Sale extends DataClass implements Insertable<Sale> {
       'status': serializer.toJson<String>(status),
       'customerName': serializer.toJson<String?>(customerName),
       'folioNota': serializer.toJson<String?>(folioNota),
+      'fiscalRfc': serializer.toJson<String?>(fiscalRfc),
+      'fiscalEmail': serializer.toJson<String?>(fiscalEmail),
       'createdAt': serializer.toJson<DateTime>(createdAt),
     };
   }
@@ -4499,6 +4617,8 @@ class Sale extends DataClass implements Insertable<Sale> {
     String? status,
     Value<String?> customerName = const Value.absent(),
     Value<String?> folioNota = const Value.absent(),
+    Value<String?> fiscalRfc = const Value.absent(),
+    Value<String?> fiscalEmail = const Value.absent(),
     DateTime? createdAt,
   }) => Sale(
     id: id ?? this.id,
@@ -4517,6 +4637,8 @@ class Sale extends DataClass implements Insertable<Sale> {
     status: status ?? this.status,
     customerName: customerName.present ? customerName.value : this.customerName,
     folioNota: folioNota.present ? folioNota.value : this.folioNota,
+    fiscalRfc: fiscalRfc.present ? fiscalRfc.value : this.fiscalRfc,
+    fiscalEmail: fiscalEmail.present ? fiscalEmail.value : this.fiscalEmail,
     createdAt: createdAt ?? this.createdAt,
   );
   Sale copyWithCompanion(SalesCompanion data) {
@@ -4549,6 +4671,10 @@ class Sale extends DataClass implements Insertable<Sale> {
           ? data.customerName.value
           : this.customerName,
       folioNota: data.folioNota.present ? data.folioNota.value : this.folioNota,
+      fiscalRfc: data.fiscalRfc.present ? data.fiscalRfc.value : this.fiscalRfc,
+      fiscalEmail: data.fiscalEmail.present
+          ? data.fiscalEmail.value
+          : this.fiscalEmail,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
     );
   }
@@ -4572,6 +4698,8 @@ class Sale extends DataClass implements Insertable<Sale> {
           ..write('status: $status, ')
           ..write('customerName: $customerName, ')
           ..write('folioNota: $folioNota, ')
+          ..write('fiscalRfc: $fiscalRfc, ')
+          ..write('fiscalEmail: $fiscalEmail, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
         .toString();
@@ -4595,6 +4723,8 @@ class Sale extends DataClass implements Insertable<Sale> {
     status,
     customerName,
     folioNota,
+    fiscalRfc,
+    fiscalEmail,
     createdAt,
   );
   @override
@@ -4617,6 +4747,8 @@ class Sale extends DataClass implements Insertable<Sale> {
           other.status == this.status &&
           other.customerName == this.customerName &&
           other.folioNota == this.folioNota &&
+          other.fiscalRfc == this.fiscalRfc &&
+          other.fiscalEmail == this.fiscalEmail &&
           other.createdAt == this.createdAt);
 }
 
@@ -4637,6 +4769,8 @@ class SalesCompanion extends UpdateCompanion<Sale> {
   final Value<String> status;
   final Value<String?> customerName;
   final Value<String?> folioNota;
+  final Value<String?> fiscalRfc;
+  final Value<String?> fiscalEmail;
   final Value<DateTime> createdAt;
   const SalesCompanion({
     this.id = const Value.absent(),
@@ -4655,6 +4789,8 @@ class SalesCompanion extends UpdateCompanion<Sale> {
     this.status = const Value.absent(),
     this.customerName = const Value.absent(),
     this.folioNota = const Value.absent(),
+    this.fiscalRfc = const Value.absent(),
+    this.fiscalEmail = const Value.absent(),
     this.createdAt = const Value.absent(),
   });
   SalesCompanion.insert({
@@ -4674,6 +4810,8 @@ class SalesCompanion extends UpdateCompanion<Sale> {
     this.status = const Value.absent(),
     this.customerName = const Value.absent(),
     this.folioNota = const Value.absent(),
+    this.fiscalRfc = const Value.absent(),
+    this.fiscalEmail = const Value.absent(),
     this.createdAt = const Value.absent(),
   }) : saleNumber = Value(saleNumber),
        userId = Value(userId);
@@ -4694,6 +4832,8 @@ class SalesCompanion extends UpdateCompanion<Sale> {
     Expression<String>? status,
     Expression<String>? customerName,
     Expression<String>? folioNota,
+    Expression<String>? fiscalRfc,
+    Expression<String>? fiscalEmail,
     Expression<DateTime>? createdAt,
   }) {
     return RawValuesInsertable({
@@ -4713,6 +4853,8 @@ class SalesCompanion extends UpdateCompanion<Sale> {
       if (status != null) 'status': status,
       if (customerName != null) 'customer_name': customerName,
       if (folioNota != null) 'folio_nota': folioNota,
+      if (fiscalRfc != null) 'fiscal_rfc': fiscalRfc,
+      if (fiscalEmail != null) 'fiscal_email': fiscalEmail,
       if (createdAt != null) 'created_at': createdAt,
     });
   }
@@ -4734,6 +4876,8 @@ class SalesCompanion extends UpdateCompanion<Sale> {
     Value<String>? status,
     Value<String?>? customerName,
     Value<String?>? folioNota,
+    Value<String?>? fiscalRfc,
+    Value<String?>? fiscalEmail,
     Value<DateTime>? createdAt,
   }) {
     return SalesCompanion(
@@ -4753,6 +4897,8 @@ class SalesCompanion extends UpdateCompanion<Sale> {
       status: status ?? this.status,
       customerName: customerName ?? this.customerName,
       folioNota: folioNota ?? this.folioNota,
+      fiscalRfc: fiscalRfc ?? this.fiscalRfc,
+      fiscalEmail: fiscalEmail ?? this.fiscalEmail,
       createdAt: createdAt ?? this.createdAt,
     );
   }
@@ -4808,6 +4954,12 @@ class SalesCompanion extends UpdateCompanion<Sale> {
     if (folioNota.present) {
       map['folio_nota'] = Variable<String>(folioNota.value);
     }
+    if (fiscalRfc.present) {
+      map['fiscal_rfc'] = Variable<String>(fiscalRfc.value);
+    }
+    if (fiscalEmail.present) {
+      map['fiscal_email'] = Variable<String>(fiscalEmail.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
@@ -4833,6 +4985,8 @@ class SalesCompanion extends UpdateCompanion<Sale> {
           ..write('status: $status, ')
           ..write('customerName: $customerName, ')
           ..write('folioNota: $folioNota, ')
+          ..write('fiscalRfc: $fiscalRfc, ')
+          ..write('fiscalEmail: $fiscalEmail, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
         .toString();
@@ -8131,6 +8285,7 @@ typedef $$ProductsTableCreateCompanionBuilder =
       Value<int> minStock,
       Value<String> unit,
       Value<String> condition,
+      Value<String> applications,
       Value<bool> isActive,
       Value<DateTime> createdAt,
     });
@@ -8146,6 +8301,7 @@ typedef $$ProductsTableUpdateCompanionBuilder =
       Value<int> minStock,
       Value<String> unit,
       Value<String> condition,
+      Value<String> applications,
       Value<bool> isActive,
       Value<DateTime> createdAt,
     });
@@ -8324,6 +8480,11 @@ class $$ProductsTableFilterComposer
 
   ColumnFilters<String> get condition => $composableBuilder(
     column: $table.condition,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get applications => $composableBuilder(
+    column: $table.applications,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -8515,6 +8676,11 @@ class $$ProductsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get applications => $composableBuilder(
+    column: $table.applications,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<bool> get isActive => $composableBuilder(
     column: $table.isActive,
     builder: (column) => ColumnOrderings(column),
@@ -8586,6 +8752,11 @@ class $$ProductsTableAnnotationComposer
 
   GeneratedColumn<String> get condition =>
       $composableBuilder(column: $table.condition, builder: (column) => column);
+
+  GeneratedColumn<String> get applications => $composableBuilder(
+    column: $table.applications,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<bool> get isActive =>
       $composableBuilder(column: $table.isActive, builder: (column) => column);
@@ -8765,6 +8936,7 @@ class $$ProductsTableTableManager
                 Value<int> minStock = const Value.absent(),
                 Value<String> unit = const Value.absent(),
                 Value<String> condition = const Value.absent(),
+                Value<String> applications = const Value.absent(),
                 Value<bool> isActive = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
               }) => ProductsCompanion(
@@ -8778,6 +8950,7 @@ class $$ProductsTableTableManager
                 minStock: minStock,
                 unit: unit,
                 condition: condition,
+                applications: applications,
                 isActive: isActive,
                 createdAt: createdAt,
               ),
@@ -8793,6 +8966,7 @@ class $$ProductsTableTableManager
                 Value<int> minStock = const Value.absent(),
                 Value<String> unit = const Value.absent(),
                 Value<String> condition = const Value.absent(),
+                Value<String> applications = const Value.absent(),
                 Value<bool> isActive = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
               }) => ProductsCompanion.insert(
@@ -8806,6 +8980,7 @@ class $$ProductsTableTableManager
                 minStock: minStock,
                 unit: unit,
                 condition: condition,
+                applications: applications,
                 isActive: isActive,
                 createdAt: createdAt,
               ),
@@ -11238,6 +11413,8 @@ typedef $$SalesTableCreateCompanionBuilder =
       Value<String> status,
       Value<String?> customerName,
       Value<String?> folioNota,
+      Value<String?> fiscalRfc,
+      Value<String?> fiscalEmail,
       Value<DateTime> createdAt,
     });
 typedef $$SalesTableUpdateCompanionBuilder =
@@ -11258,6 +11435,8 @@ typedef $$SalesTableUpdateCompanionBuilder =
       Value<String> status,
       Value<String?> customerName,
       Value<String?> folioNota,
+      Value<String?> fiscalRfc,
+      Value<String?> fiscalEmail,
       Value<DateTime> createdAt,
     });
 
@@ -11400,6 +11579,16 @@ class $$SalesTableFilterComposer extends Composer<_$AppDatabase, $SalesTable> {
 
   ColumnFilters<String> get folioNota => $composableBuilder(
     column: $table.folioNota,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get fiscalRfc => $composableBuilder(
+    column: $table.fiscalRfc,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get fiscalEmail => $composableBuilder(
+    column: $table.fiscalEmail,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -11566,6 +11755,16 @@ class $$SalesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get fiscalRfc => $composableBuilder(
+    column: $table.fiscalRfc,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get fiscalEmail => $composableBuilder(
+    column: $table.fiscalEmail,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -11660,6 +11859,14 @@ class $$SalesTableAnnotationComposer
 
   GeneratedColumn<String> get folioNota =>
       $composableBuilder(column: $table.folioNota, builder: (column) => column);
+
+  GeneratedColumn<String> get fiscalRfc =>
+      $composableBuilder(column: $table.fiscalRfc, builder: (column) => column);
+
+  GeneratedColumn<String> get fiscalEmail => $composableBuilder(
+    column: $table.fiscalEmail,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
@@ -11786,6 +11993,8 @@ class $$SalesTableTableManager
                 Value<String> status = const Value.absent(),
                 Value<String?> customerName = const Value.absent(),
                 Value<String?> folioNota = const Value.absent(),
+                Value<String?> fiscalRfc = const Value.absent(),
+                Value<String?> fiscalEmail = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
               }) => SalesCompanion(
                 id: id,
@@ -11804,6 +12013,8 @@ class $$SalesTableTableManager
                 status: status,
                 customerName: customerName,
                 folioNota: folioNota,
+                fiscalRfc: fiscalRfc,
+                fiscalEmail: fiscalEmail,
                 createdAt: createdAt,
               ),
           createCompanionCallback:
@@ -11824,6 +12035,8 @@ class $$SalesTableTableManager
                 Value<String> status = const Value.absent(),
                 Value<String?> customerName = const Value.absent(),
                 Value<String?> folioNota = const Value.absent(),
+                Value<String?> fiscalRfc = const Value.absent(),
+                Value<String?> fiscalEmail = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
               }) => SalesCompanion.insert(
                 id: id,
@@ -11842,6 +12055,8 @@ class $$SalesTableTableManager
                 status: status,
                 customerName: customerName,
                 folioNota: folioNota,
+                fiscalRfc: fiscalRfc,
+                fiscalEmail: fiscalEmail,
                 createdAt: createdAt,
               ),
           withReferenceMapper: (p0) => p0

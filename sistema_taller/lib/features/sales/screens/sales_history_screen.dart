@@ -128,6 +128,7 @@ class _SalesHistoryScreenState extends ConsumerState<SalesHistoryScreen> {
                           DataColumn(label: Text('Total')),
                           DataColumn(label: Text('Balance')),
                           DataColumn(label: Text('Estado')),
+                          DataColumn(label: Text('Factura')),
                           DataColumn(label: Text('Usuario')),
                         ],
                         rows: filtered.map((r) {
@@ -258,6 +259,36 @@ class _SalesHistoryScreenState extends ConsumerState<SalesHistoryScreen> {
                                   style: TextStyle(
                                       color: sColor, fontSize: 10)),
                             )),
+                            // Datos fiscales
+                            DataCell(s.ivaApplied
+                                ? Tooltip(
+                                    message: [
+                                      if (s.fiscalRfc != null)
+                                        'RFC: ${s.fiscalRfc}',
+                                      if (s.fiscalEmail != null)
+                                        'Correo: ${s.fiscalEmail}',
+                                      if (s.fiscalRfc == null &&
+                                          s.fiscalEmail == null)
+                                        'Sin datos',
+                                    ].join('\n'),
+                                    child: Row(children: [
+                                      const Icon(Icons.article_outlined,
+                                          size: 13,
+                                          color: Colors.orangeAccent),
+                                      const SizedBox(width: 4),
+                                      Text(
+                                        s.fiscalRfc ?? 'Sin RFC',
+                                        style: const TextStyle(
+                                            fontSize: 11,
+                                            color: Colors.orangeAccent,
+                                            fontFamily: 'monospace'),
+                                      ),
+                                    ]),
+                                  )
+                                : const Text('—',
+                                    style: TextStyle(
+                                        color: Colors.white24,
+                                        fontSize: 12))),
                             DataCell(Text(r.user?.fullName ?? '—',
                                 style: Theme.of(context)
                                     .textTheme
