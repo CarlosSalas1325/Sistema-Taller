@@ -274,9 +274,13 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
                   }).toList();
 
                   if (filtered.isEmpty) {
-                    return const Center(
+                    return Center(
                         child: Text('No hay productos',
-                            style: TextStyle(color: Colors.white38)));
+                            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurface
+                                    .withOpacity(0.5))));
                   }
 
                   return Card(
@@ -297,9 +301,16 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
                           return DataRow(cells: [
                             DataCell(Row(children: [
                               Text(p.code,
-                                  style: const TextStyle(
-                                      fontFamily: 'monospace',
-                                      color: Colors.white60)),
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .bodyMedium
+                                      ?.copyWith(
+                                        fontFamily: 'monospace',
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .onSurface
+                                            .withOpacity(0.8),
+                                      )),
                               if (p.condition == 'usado') ...[
                                 const SizedBox(width: 6),
                                 Container(
@@ -321,8 +332,15 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
                             ])),
                             DataCell(Text(p.name)),
                             DataCell(Text(r.category?.name ?? '—',
-                                style: const TextStyle(
-                                    color: Colors.white60))),
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .bodyMedium
+                                    ?.copyWith(
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .onSurface
+                                          .withOpacity(0.75),
+                                    ))),
                             DataCell(Text(currency.format(p.salePrice))),
                             DataCell(
                               Row(children: [
@@ -338,7 +356,7 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
                                   style: TextStyle(
                                     color: isLow
                                         ? Colors.orangeAccent
-                                        : Colors.white,
+                                        : Theme.of(context).colorScheme.onSurface,
                                     fontWeight: isLow
                                         ? FontWeight.bold
                                         : FontWeight.normal,

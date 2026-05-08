@@ -129,22 +129,16 @@ class _CobrosScreenState extends ConsumerState<CobrosScreen> {
                       const Center(child: CircularProgressIndicator()),
                   error: (e, _) => Center(child: Text('Error: $e')),
                   data: (sales) {
-                    final q = _searchQuery.toLowerCase();
-                    final filtered = q.isEmpty
-                        ? sales
-                        : sales.where((s) =>
-                            (s.customerName ?? '')
-                                .toLowerCase()
-                                .contains(q) ||
-                            (s.folioNota ?? '')
-                                .toLowerCase()
-                                .contains(q)).toList();
-                    if (filtered.isEmpty) {
-                      return const Center(
+                    if (sales.isEmpty) {
+                      return Center(
                           child: Padding(
-                        padding: EdgeInsets.all(32),
+                        padding: const EdgeInsets.all(32),
                         child: Text('Sin créditos pendientes',
-                            style: TextStyle(color: Colors.white38)),
+                            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurface
+                                    .withOpacity(0.6))),
                       ));
                     }
                     return Column(
@@ -159,22 +153,74 @@ class _CobrosScreenState extends ConsumerState<CobrosScreen> {
                               prefixIcon: Icon(Icons.search),
                               isDense: true,
                             ),
-                            onChanged: (v) =>
-                                setState(() => _searchQuery = v),
-                          ),
-                        ),
-                        Expanded(
-                          child: TableScroll(
-                            table: DataTable(
-                            columns: const [
-                              DataColumn(label: Text('# Venta')),
-                              DataColumn(label: Text('Nota')),
-                              DataColumn(label: Text('Cliente')),
-                              DataColumn(label: Text('Fecha')),
-                              DataColumn(label: Text('Total')),
-                              DataColumn(label: Text('Pagado')),
-                              DataColumn(label: Text('Saldo')),
-                              DataColumn(label: Text('Estado')),
+                            onSelectChanged: (_) =>
+                                setState(() => _selectedSaleId = s.id),
+                            cells: [
+                              DataCell(Text(s.saleNumber,
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .bodyMedium
+                                      ?.copyWith(
+                                        fontFamily: 'monospace',
+                                        fontSize: 12,
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .onSurface
+                                            .withOpacity(0.85),
+                                      ))),
+                              DataCell(Text(s.customerName ?? '—',
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .bodyMedium
+                                      ?.copyWith(
+                                        fontSize: 12,
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .onSurface
+                                            .withOpacity(0.8),
+                                      ))),
+                              DataCell(Text(dateFormat.format(s.createdAt),
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .bodyMedium
+                                      ?.copyWith(
+                                        fontSize: 12,
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .onSurface
+                                            .withOpacity(0.8),
+                                      ))),
+                              DataCell(Text(currency.format(s.total))),
+                              DataCell(Text(
+                                  currency.format(s.paidAmount),
+                                  style: const TextStyle(
+                                      color: Colors.greenAccent))),
+                              DataCell(Text(
+                                  currency.format(s.balance),
+                                  style: const TextStyle(
+                                      color: Colors.redAccent,
+                                      fontWeight: FontWeight.bold))),
+                              DataCell(Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 6, vertical: 2),
+                                decoration: BoxDecoration(
+                                  color: (s.status ==
+                                              AppConstants
+                                                  .saleStatusParcial
+                                          ? Colors.orange
+                                          : Colors.red)
+                                      .withOpacity(0.15),
+                                  borderRadius: BorderRadius.circular(4),
+                                ),
+                                child: Text(s.status.toUpperCase(),
+                                    style: TextStyle(
+                                      fontSize: 10,
+                                      color: s.status ==
+                                              AppConstants.saleStatusParcial
+                                          ? Colors.orangeAccent
+                                          : Colors.redAccent,
+                                    )),
+                              )),
                             ],
                             rows: filtered.map((s) {
                               final isSelected = _selectedSaleId == s.id;
@@ -364,10 +410,17 @@ class _InfoRow extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(label, style: const TextStyle(color: Colors.white54, fontSize: 13)),
+          Text(label,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: Theme.of(context)
+                        .colorScheme
+                        .onSurface
+                        .withOpacity(0.65),
+                    fontSize: 13,
+                  )),
           Text(value,
               style: TextStyle(
-                  color: color ?? Colors.white,
+                  color: color ?? Theme.of(context).colorScheme.onSurface,
                   fontWeight: FontWeight.w600,
                   fontSize: 13)),
         ],

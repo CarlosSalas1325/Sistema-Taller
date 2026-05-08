@@ -50,9 +50,13 @@ class _ServicesScreenState extends ConsumerState<ServicesScreen> {
                 error: (e, _) => Center(child: Text('Error: $e')),
                 data: (services) {
                   if (services.isEmpty) {
-                    return const Center(
+                    return Center(
                         child: Text('Sin servicios registrados',
-                            style: TextStyle(color: Colors.white38)));
+                            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurface
+                                    .withOpacity(0.6))));
                   }
                   return Align(
                     alignment: Alignment.topCenter,
@@ -71,17 +75,32 @@ class _ServicesScreenState extends ConsumerState<ServicesScreen> {
                         rows: services.map((s) {
                           return DataRow(cells: [
                             DataCell(Text(s.code,
-                                style: const TextStyle(
-                                    fontFamily: 'monospace',
-                                    color: Colors.white60,
-                                    fontSize: 12))),
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .bodyMedium
+                                    ?.copyWith(
+                                      fontFamily: 'monospace',
+                                      fontSize: 12,
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .onSurface
+                                          .withOpacity(0.8),
+                                    ))),
                             DataCell(Text(s.name)),
                             DataCell(Text(
                                 s.description.isEmpty
                                     ? '—'
                                     : s.description,
-                                style: const TextStyle(
-                                    color: Colors.white60, fontSize: 12))),
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .bodyMedium
+                                    ?.copyWith(
+                                      fontSize: 12,
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .onSurface
+                                          .withOpacity(0.8),
+                                    ))),
                             DataCell(Text(
                                 '\$${s.price.toStringAsFixed(2)}')),
                             DataCell(Text('${s.durationMinutes} min',
