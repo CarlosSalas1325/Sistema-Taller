@@ -35,6 +35,8 @@ class Products extends Table {
   TextColumn get unit => text().withDefault(const Constant('pza'))();
   // 'nuevo' | 'usado'
   TextColumn get condition => text().withDefault(const Constant('nuevo'))();
+  // Vehículos compatibles en texto libre, ej: "Tsuru, Civic 2015-2018"
+  TextColumn get applications => text().withDefault(const Constant(''))();
   BoolColumn get isActive => boolean().withDefault(const Constant(true))();
   DateTimeColumn get createdAt =>
       dateTime().withDefault(currentDateAndTime)();
@@ -124,6 +126,9 @@ class Sales extends Table {
       text().withDefault(const Constant('pendiente'))(); // pendiente|pagado|parcial
   TextColumn get customerName => text().nullable()();
   TextColumn get folioNota => text().nullable()();
+  // Datos para factura (cuando se aplica IVA)
+  TextColumn get fiscalRfc => text().nullable()();
+  TextColumn get fiscalEmail => text().nullable()();
   DateTimeColumn get createdAt =>
       dateTime().withDefault(currentDateAndTime)();
 }
@@ -209,7 +214,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(_openConnection());
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -233,6 +238,15 @@ class AppDatabase extends _$AppDatabase {
           if (from < 4) {
             // v4: folio de nota física
             await m.addColumn(sales, sales.folioNota);
+          }
+          if (from < 5) {
+            // v5: aplicaciones de vehículo en texto libre
+            await m.addColumn(products, products.applications);
+          }
+          if (from < 6) {
+            // v6: datos fiscales para facturación
+            await m.addColumn(sales, sales.fiscalRfc);
+            await m.addColumn(sales, sales.fiscalEmail);
           }
         },
       );

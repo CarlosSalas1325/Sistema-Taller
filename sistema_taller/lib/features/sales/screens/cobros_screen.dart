@@ -43,22 +43,114 @@ class _CobrosScreenState extends ConsumerState<CobrosScreen> {
       return;
     }
 
-    setState(() => _loading = true);
     final db = ref.read(databaseProvider);
+    final sale = await (db.select(db.sales)
+          ..where((s) => s.id.equals(_selectedSaleId!)))
+        .getSingle();
+
+    final effectiveAmount = amount > sale.balance ? sale.balance : amount;
+    final newBalance = sale.balance - effectiveAmount;
+    final newStatus = newBalance <= 0
+        ? AppConstants.saleStatusPagado
+        : AppConstants.saleStatusParcial;
+
+    if (!mounted) return;
+
+    // ── Diálogo de confirmación ──────────────────────────────────────────
+    final currency = NumberFormat.currency(symbol: r'$', decimalDigits: 2);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Row(
+          children: [
+            Icon(Icons.receipt_long_outlined, size: 20),
+            SizedBox(width: 8),
+            Text('Confirmar abono'),
+          ],
+        ),
+        content: SizedBox(
+          width: 340,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Divider(),
+              const SizedBox(height: 4),
+              _DialogRow('Venta', sale.saleNumber, mono: true),
+              if (sale.folioNota != null)
+                _DialogRow('Nota', sale.folioNota!),
+              _DialogRow('Cliente', sale.customerName ?? '—'),
+              const SizedBox(height: 4),
+              const Divider(),
+              const SizedBox(height: 4),
+              _DialogRow('Saldo actual', currency.format(sale.balance),
+                  valueColor: Colors.red.shade400),
+              _DialogRow(
+                  'Abono a registrar', currency.format(effectiveAmount),
+                  valueColor: Colors.green.shade600, bold: true),
+              _DialogRow('Método de pago', _payMethod.toUpperCase()),
+              const SizedBox(height: 4),
+              const Divider(),
+              const SizedBox(height: 4),
+              _DialogRow('Saldo restante', currency.format(newBalance),
+                  valueColor: newBalance <= 0
+                      ? Colors.green.shade600
+                      : Colors.orange.shade700,
+                  bold: true),
+              _DialogRow('Nuevo estado', newStatus.toUpperCase(),
+                  valueColor: newBalance <= 0
+                      ? Colors.green.shade600
+                      : Colors.orange.shade700),
+              if (amount > sale.balance) ...[
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: Colors.amber.withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(6),
+                    border: Border.all(
+                        color: Colors.amber.withOpacity(0.4)),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.info_outline,
+                          color: Colors.amber, size: 16),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'El monto supera el saldo. Se cobrará solo ${currency.format(effectiveAmount)}.',
+                          style: const TextStyle(
+                              fontSize: 12, color: Colors.amber),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Cancelar'),
+          ),
+          ElevatedButton.icon(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            icon: const Icon(Icons.check_circle_outline, size: 18),
+            label: const Text('Confirmar cobro'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !mounted) return;
+
+    // ── Registro en base de datos ────────────────────────────────────────
+    setState(() => _loading = true);
     final userId = ref.read(authProvider).currentUser!.id;
+    final newPaid = sale.paidAmount + effectiveAmount;
 
     try {
-      final sale = await (db.select(db.sales)
-            ..where((s) => s.id.equals(_selectedSaleId!)))
-          .getSingle();
-
-      final effectiveAmount = amount > sale.balance ? sale.balance : amount;
-      final newBalance = sale.balance - effectiveAmount;
-      final newPaid = sale.paidAmount + effectiveAmount;
-      final newStatus = newBalance <= 0
-          ? AppConstants.saleStatusPagado
-          : AppConstants.saleStatusParcial;
-
       await db.into(db.payments).insert(
             PaymentsCompanion.insert(
               saleId: _selectedSaleId!,
@@ -379,6 +471,37 @@ class _InfoRow extends StatelessWidget {
                   color: color ?? Theme.of(context).colorScheme.onSurface,
                   fontWeight: FontWeight.w600,
                   fontSize: 13)),
+        ],
+      ),
+    );
+  }
+}
+
+class _DialogRow extends StatelessWidget {
+  final String label;
+  final String value;
+  final Color? valueColor;
+  final bool bold;
+  final bool mono;
+  const _DialogRow(this.label, this.value,
+      {this.valueColor, this.bold = false, this.mono = false});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(label,
+              style: const TextStyle(fontSize: 13, color: Colors.white54)),
+          Text(value,
+              style: TextStyle(
+                fontSize: 13,
+                fontFamily: mono ? 'monospace' : null,
+                fontWeight: bold ? FontWeight.bold : FontWeight.normal,
+                color: valueColor ?? Colors.white,
+              )),
         ],
       ),
     );

@@ -32,6 +32,8 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
   final _minStockCtrl = TextEditingController(text: '5');
   final _unitCtrl = TextEditingController(text: 'pza');
 
+  final _applicationsCtrl = TextEditingController();
+
   // Spring measurement controllers
   final _lengthCtrl = TextEditingController();
   final _diameterCtrl = TextEditingController();
@@ -86,6 +88,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
         _selectedCategoryId = product.categoryId;
         _selectedCategoryName = cat?.name;
         _condition = product.condition;
+        _applicationsCtrl.text = product.applications;
         _isActive = product.isActive;
 
         if (sm != null) {
@@ -162,6 +165,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
         minStock: Value(int.parse(_minStockCtrl.text)),
         unit: Value(_unitCtrl.text.trim()),
         condition: Value(_condition),
+        applications: Value(_applicationsCtrl.text.trim()),
         isActive: Value(_isActive),
       );
 
@@ -248,6 +252,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
     _stockCtrl.dispose();
     _minStockCtrl.dispose();
     _unitCtrl.dispose();
+    _applicationsCtrl.dispose();
     _lengthCtrl.dispose();
     _diameterCtrl.dispose();
     _coilDiameterCtrl.dispose();
@@ -372,6 +377,20 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
                             ),
                             validator: (v) =>
                                 (v == null || v.isEmpty) ? 'Requerido' : null,
+                          ),
+                          const SizedBox(height: 16),
+                          TextFormField(
+                            controller: _applicationsCtrl,
+                            decoration: const InputDecoration(
+                              labelText: 'Aplicaciones (vehículos)',
+                              prefixIcon: Icon(
+                                  Icons.directions_car_outlined),
+                              hintText:
+                                  'Ej: Tsuru, Sentra B16, Civic 2015-2018',
+                              helperText:
+                                  'Separa los vehículos con coma',
+                            ),
+                            maxLines: 2,
                           ),
                           const SizedBox(height: 16),
                           categoriesAsync.when(
