@@ -4,7 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:drift/drift.dart' show Value;
 import '../../../core/providers/database_provider.dart';
+import '../../../core/providers/auth_provider.dart';
 import '../../../core/database/app_database.dart';
+import '../../../core/constants/app_constants.dart';
 
 final _categoriesProvider = StreamProvider.autoDispose((ref) {
   final db = ref.watch(databaseProvider);
@@ -166,6 +168,24 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
       int productId;
       if (widget.productId == null) {
         productId = await db.into(db.products).insert(companion);
+        // Record initial stock as an entrada movement
+        final initialStock = int.parse(_stockCtrl.text);
+        if (initialStock > 0) {
+          final userId = ref.read(authProvider).currentUser?.id;
+          if (userId != null) {
+            await db.into(db.inventoryMovements).insert(
+                  InventoryMovementsCompanion.insert(
+                    productId: productId,
+                    type: AppConstants.movTypeEntrada,
+                    qty: initialStock,
+                    prevStock: 0,
+                    newStock: initialStock,
+                    userId: userId,
+                    notes: const Value('Stock inicial'),
+                  ),
+                );
+          }
+        }
       } else {
         await (db.update(db.products)
               ..where((p) => p.id.equals(widget.productId!)))
@@ -301,20 +321,29 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
                             Expanded(
                               child: TextFormField(
                                 controller: _codeCtrl,
+                                readOnly: isEditing,
                                 decoration: InputDecoration(
                                   labelText: _condition == 'usado'
                                       ? 'Código (opcional)'
                                       : 'Código *',
                                   prefixIcon: const Icon(Icons.qr_code),
-                                  helperText: _condition == 'usado'
-                                      ? 'Se genera automáticamente si se deja vacío'
-                                      : null,
-                                  helperStyle: const TextStyle(
+                                  helperText: isEditing
+                                      ? 'El código no se puede modificar'
+                                      : (_condition == 'usado'
+                                          ? 'Se genera automáticamente si se deja vacío'
+                                          : null),
+                                  helperStyle: TextStyle(
                                       fontSize: 11,
-                                      color: Colors.orange),
+                                      color: isEditing
+                                          ? Colors.white38
+                                          : Colors.orange),
                                 ),
+                                style: isEditing
+                                    ? const TextStyle(color: Colors.white38)
+                                    : null,
                                 validator: (v) {
                                   if (_condition == 'nuevo' &&
+                                      !isEditing &&
                                       (v == null || v.isEmpty)) {
                                     return 'Requerido';
                                   }
@@ -409,17 +438,51 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
                             ),
                           ]),
                           const SizedBox(height: 16),
-                          Row(children: [
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
                             Expanded(
-                              child: TextFormField(
-                                controller: _stockCtrl,
-                                decoration: const InputDecoration(
-                                  labelText: 'Stock inicial',
-                                  prefixIcon: Icon(Icons.numbers),
-                                ),
-                                keyboardType: TextInputType.number,
-                                inputFormatters: [
-                                  FilteringTextInputFormatter.digitsOnly
+                              child: Column(
+                                crossAxisAlignment:
+                                    CrossAxisAlignment.start,
+                                children: [
+                                  TextFormField(
+                                    controller: _stockCtrl,
+                                    readOnly: isEditing,
+                                    decoration: InputDecoration(
+                                      labelText: isEditing
+                                          ? 'Stock actual'
+                                          : 'Stock inicial',
+                                      prefixIcon:
+                                          const Icon(Icons.numbers),
+                                    ),
+                                    style: isEditing
+                                        ? const TextStyle(
+                                            color: Colors.white38)
+                                        : null,
+                                    keyboardType: TextInputType.number,
+                                    inputFormatters: [
+                                      FilteringTextInputFormatter
+                                          .digitsOnly
+                                    ],
+                                  ),
+                                  if (isEditing)
+                                    Padding(
+                                      padding: const EdgeInsets.only(
+                                          top: 4, left: 4),
+                                      child: Row(children: const [
+                                        Icon(Icons.tune,
+                                            size: 11,
+                                            color: Colors.white38),
+                                        SizedBox(width: 4),
+                                        Text(
+                                          'Usa el botón en inventario',
+                                          style: TextStyle(
+                                              fontSize: 11,
+                                              color: Colors.white38),
+                                        ),
+                                      ]),
+                                    ),
                                 ],
                               ),
                             ),

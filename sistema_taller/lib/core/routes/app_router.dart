@@ -14,6 +14,7 @@ import '../../features/sales/screens/sales_history_screen.dart';
 import '../../features/sales/screens/pos_screen.dart';
 import '../../features/sales/screens/cobros_screen.dart';
 import '../../features/services/screens/services_screen.dart';
+import '../../features/services/screens/service_form_screen.dart';
 import '../../features/parts_compat/screens/compatibility_screen.dart';
 import '../../features/reports/screens/reports_screen.dart';
 
@@ -102,6 +103,16 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: '/services',
             builder: (context, state) => const ServicesScreen(),
+          ),
+          GoRoute(
+            path: '/services/new',
+            builder: (context, state) => const ServiceFormScreen(),
+          ),
+          GoRoute(
+            path: '/services/edit/:id',
+            builder: (context, state) => ServiceFormScreen(
+              serviceId: int.tryParse(state.pathParameters['id'] ?? ''),
+            ),
           ),
           GoRoute(
             path: '/compatibility',

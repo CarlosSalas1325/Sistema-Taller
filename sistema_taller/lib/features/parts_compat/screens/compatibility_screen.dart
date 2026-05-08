@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:drift/drift.dart' hide Column, Table;
 import '../../../core/providers/database_provider.dart';
 import '../../../core/database/app_database.dart';
+import '../../../core/widgets/table_scroll.dart';
 
 final _brandsProvider = StreamProvider.autoDispose((ref) {
   final db = ref.watch(databaseProvider);
@@ -376,8 +377,8 @@ class _VehicleTab extends ConsumerWidget {
                           );
                         }
                         return Card(
-                          child: SingleChildScrollView(
-                            child: DataTable(
+                          child: TableScroll(
+                            table: DataTable(
                               columns: const [
                                 DataColumn(label: Text('Código')),
                                 DataColumn(label: Text('Nombre')),
@@ -575,8 +576,8 @@ class _MeasurementsTab extends ConsumerWidget {
                     const SizedBox(height: 8),
                     Expanded(
                       child: Card(
-                        child: SingleChildScrollView(
-                          child: DataTable(
+                        child: TableScroll(
+                          table: DataTable(
                             columns: const [
                               DataColumn(label: Text('Código')),
                               DataColumn(label: Text('Descripción')),

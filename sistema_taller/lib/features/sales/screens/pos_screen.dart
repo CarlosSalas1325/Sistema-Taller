@@ -8,6 +8,7 @@ import '../../../core/providers/database_provider.dart';
 import '../../../core/providers/auth_provider.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/constants/app_constants.dart';
+import '../../../core/widgets/table_scroll.dart';
 
 class _CartItem {
   final String type; // product | service
@@ -40,6 +41,7 @@ class PosScreen extends ConsumerStatefulWidget {
 class _PosScreenState extends ConsumerState<PosScreen> {
   final _searchCtrl = TextEditingController();
   final _customerNameCtrl = TextEditingController();
+  final _folioNotaCtrl = TextEditingController();
   final _primerAbonoCtrl = TextEditingController();
   final List<_CartItem> _cart = [];
   List _searchResults = [];
@@ -150,6 +152,9 @@ class _PosScreenState extends ConsumerState<PosScreen> {
               customerName: Value(_customerNameCtrl.text.trim().isEmpty
                   ? null
                   : _customerNameCtrl.text.trim()),
+              folioNota: Value(_folioNotaCtrl.text.trim().isEmpty
+                  ? null
+                  : _folioNotaCtrl.text.trim()),
               discountPct: Value(isLealtad ? _discountPct.toDouble() : 0),
               subtotal: Value(subtotal),
               discountAmount: Value(discountAmount),
@@ -236,6 +241,7 @@ class _PosScreenState extends ConsumerState<PosScreen> {
         // Capture snapshots before clearing state
         final cartSnapshot = List<_CartItem>.from(_cart);
         final customerNameSnapshot = _customerNameCtrl.text.trim();
+        final folioNotaSnapshot = _folioNotaCtrl.text.trim();
         final saleTypeSnapshot = _saleType;
         final payMethodSnapshot = _payMethod;
         final primerAbonoSnapshot = _primerAbonoAmount;
@@ -253,6 +259,7 @@ class _PosScreenState extends ConsumerState<PosScreen> {
           _loading = false;
         });
         _customerNameCtrl.clear();
+        _folioNotaCtrl.clear();
         _primerAbonoCtrl.clear();
 
         if (mounted) {
@@ -265,6 +272,7 @@ class _PosScreenState extends ConsumerState<PosScreen> {
               customerName: customerNameSnapshot.isEmpty
                   ? null
                   : customerNameSnapshot,
+              folioNota: folioNotaSnapshot.isEmpty ? null : folioNotaSnapshot,
               items: cartSnapshot,
               isLealtad: isLealtad,
               discountPct: discountPctSnapshot,
@@ -294,6 +302,7 @@ class _PosScreenState extends ConsumerState<PosScreen> {
   void dispose() {
     _searchCtrl.dispose();
     _customerNameCtrl.dispose();
+    _folioNotaCtrl.dispose();
     _primerAbonoCtrl.dispose();
     super.dispose();
   }
@@ -422,8 +431,8 @@ class _PosScreenState extends ConsumerState<PosScreen> {
                                 ],
                               ),
                             )
-                          : SingleChildScrollView(
-                              child: DataTable(
+                          : TableScroll(
+                              table: DataTable(
                                 columns: const [
                                   DataColumn(label: Text('Producto/Servicio')),
                                   DataColumn(label: Text('Precio Unit.')),
@@ -531,17 +540,30 @@ class _PosScreenState extends ConsumerState<PosScreen> {
                     ),
                   const SizedBox(height: 8),
 
-                  // Customer name
+                  // Customer name + folio nota
                   Card(
                     child: Padding(
                       padding: const EdgeInsets.all(16),
-                      child: TextField(
-                        controller: _customerNameCtrl,
-                        decoration: const InputDecoration(
-                          labelText: 'Nombre del cliente (opcional)',
-                          prefixIcon: Icon(Icons.person_outline),
-                          isDense: true,
-                        ),
+                      child: Column(
+                        children: [
+                          TextField(
+                            controller: _customerNameCtrl,
+                            decoration: const InputDecoration(
+                              labelText: 'Nombre del cliente (opcional)',
+                              prefixIcon: Icon(Icons.person_outline),
+                              isDense: true,
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          TextField(
+                            controller: _folioNotaCtrl,
+                            decoration: const InputDecoration(
+                              labelText: 'Folio de nota física (opcional)',
+                              prefixIcon: Icon(Icons.receipt_long_outlined),
+                              isDense: true,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ),
@@ -779,6 +801,7 @@ class _SaleReceiptDialog extends StatelessWidget {
   final String saleNumber;
   final String posType;
   final String? customerName;
+  final String? folioNota;
   final List<_CartItem> items;
   final bool isLealtad;
   final int discountPct;
@@ -795,6 +818,7 @@ class _SaleReceiptDialog extends StatelessWidget {
     required this.saleNumber,
     required this.posType,
     required this.customerName,
+    required this.folioNota,
     required this.items,
     required this.isLealtad,
     required this.discountPct,
@@ -913,6 +937,22 @@ class _SaleReceiptDialog extends StatelessWidget {
                         const SizedBox(width: 6),
                         Text(
                           customerName!,
+                          style: TextStyle(
+                              fontSize: 13,
+                              color: onSurface.withOpacity(0.8)),
+                        ),
+                      ]),
+                    ],
+
+                    if (folioNota != null) ...[
+                      const SizedBox(height: 6),
+                      Row(children: [
+                        Icon(Icons.receipt_long_outlined,
+                            size: 15,
+                            color: onSurface.withOpacity(0.5)),
+                        const SizedBox(width: 6),
+                        Text(
+                          'Nota: $folioNota',
                           style: TextStyle(
                               fontSize: 13,
                               color: onSurface.withOpacity(0.8)),

@@ -4,7 +4,10 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:drift/drift.dart' hide Column, Table;
 import '../../../core/providers/database_provider.dart';
+import '../../../core/providers/auth_provider.dart';
 import '../../../core/constants/app_constants.dart';
+import '../../../core/database/app_database.dart';
+import '../../../core/widgets/table_scroll.dart';
 
 final _productsProvider = StreamProvider.autoDispose((ref) {
   final db = ref.watch(databaseProvider);
@@ -33,6 +36,175 @@ class InventoryScreen extends ConsumerStatefulWidget {
 class _InventoryScreenState extends ConsumerState<InventoryScreen> {
   String _searchQuery = '';
   int? _selectedCategoryId;
+
+  Future<void> _showStockAdjustDialog(
+      BuildContext context, Product product) async {
+    final qtyCtrl = TextEditingController(text: '1');
+    final notesCtrl = TextEditingController();
+    String movType = AppConstants.movTypeEntrada;
+    final formKey = GlobalKey<FormState>();
+
+    await showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDlg) => AlertDialog(
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          title: Row(children: [
+            const Icon(Icons.tune, size: 20),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(product.name,
+                  style: const TextStyle(fontSize: 15),
+                  overflow: TextOverflow.ellipsis),
+            ),
+          ]),
+          content: SizedBox(
+            width: 340,
+            child: Form(
+              key: formKey,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Current stock info
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 12, vertical: 8),
+                    decoration: BoxDecoration(
+                      color: Theme.of(context)
+                          .colorScheme
+                          .primary
+                          .withOpacity(0.08),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Row(children: [
+                      const Text('Stock actual: ',
+                          style: TextStyle(fontSize: 13)),
+                      Text('${product.stock} ${product.unit}',
+                          style: const TextStyle(
+                              fontSize: 13, fontWeight: FontWeight.bold)),
+                    ]),
+                  ),
+                  const SizedBox(height: 16),
+
+                  // Entrada / Salida selector
+                  const Text('Tipo de movimiento',
+                      style: TextStyle(fontSize: 12)),
+                  const SizedBox(height: 8),
+                  Row(children: [
+                    Expanded(
+                      child: _TypeButton(
+                        label: 'Entrada',
+                        icon: Icons.arrow_downward,
+                        color: Colors.green,
+                        selected:
+                            movType == AppConstants.movTypeEntrada,
+                        onTap: () => setDlg(() =>
+                            movType = AppConstants.movTypeEntrada),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _TypeButton(
+                        label: 'Salida',
+                        icon: Icons.arrow_upward,
+                        color: Colors.orange,
+                        selected:
+                            movType == AppConstants.movTypeSalida,
+                        onTap: () => setDlg(
+                            () => movType = AppConstants.movTypeSalida),
+                      ),
+                    ),
+                  ]),
+                  const SizedBox(height: 16),
+
+                  // Quantity
+                  TextFormField(
+                    controller: qtyCtrl,
+                    keyboardType: TextInputType.number,
+                    decoration: const InputDecoration(
+                      labelText: 'Cantidad',
+                      prefixIcon: Icon(Icons.numbers),
+                      isDense: true,
+                    ),
+                    validator: (v) {
+                      final n = int.tryParse(v ?? '');
+                      if (n == null || n <= 0) return 'Ingresa un número > 0';
+                      if (movType == AppConstants.movTypeSalida &&
+                          n > product.stock) {
+                        return 'Sin suficiente stock (${product.stock})';
+                      }
+                      return null;
+                    },
+                  ),
+                  const SizedBox(height: 12),
+
+                  // Notes
+                  TextFormField(
+                    controller: notesCtrl,
+                    decoration: const InputDecoration(
+                      labelText: 'Notas (opcional)',
+                      prefixIcon: Icon(Icons.note_outlined),
+                      isDense: true,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: const Text('Cancelar'),
+            ),
+            ElevatedButton(
+              onPressed: () async {
+                if (!formKey.currentState!.validate()) return;
+                final qty = int.parse(qtyCtrl.text.trim());
+                final notes = notesCtrl.text.trim();
+                final db = ref.read(databaseProvider);
+                final userId =
+                    ref.read(authProvider).currentUser?.id;
+                if (userId == null) return;
+
+                final prevStock = product.stock;
+                final newStock = movType == AppConstants.movTypeEntrada
+                    ? prevStock + qty
+                    : prevStock - qty;
+
+                await (db.update(db.products)
+                      ..where((p) => p.id.equals(product.id)))
+                    .write(ProductsCompanion(stock: Value(newStock)));
+
+                await db.into(db.inventoryMovements).insert(
+                      InventoryMovementsCompanion.insert(
+                        productId: product.id,
+                        type: movType,
+                        qty: movType == AppConstants.movTypeEntrada
+                            ? qty
+                            : -qty,
+                        prevStock: prevStock,
+                        newStock: newStock,
+                        userId: userId,
+                        notes: Value(notes.isEmpty
+                            ? 'Ajuste manual'
+                            : notes),
+                      ),
+                    );
+
+                if (ctx.mounted) Navigator.of(ctx).pop();
+              },
+              child: const Text('Guardar'),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    qtyCtrl.dispose();
+    notesCtrl.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -112,8 +284,8 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
                   }
 
                   return Card(
-                    child: SingleChildScrollView(
-                      child: DataTable(
+                    child: TableScroll(
+                      table: DataTable(
                         columns: const [
                           DataColumn(label: Text('Código')),
                           DataColumn(label: Text('Nombre')),
@@ -123,7 +295,7 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
                           DataColumn(label: Text('Estado')),
                           DataColumn(label: Text('Acciones')),
                         ],
-                        rows: filtered.map((r) {
+                          rows: filtered.map((r) {
                           final p = r.product;
                           final isLow = p.stock <= p.minStock;
                           return DataRow(cells: [
@@ -216,6 +388,13 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
                             ),
                             DataCell(Row(children: [
                               IconButton(
+                                icon: const Icon(Icons.tune,
+                                    size: 18),
+                                onPressed: () =>
+                                    _showStockAdjustDialog(context, p),
+                                tooltip: 'Ajustar stock',
+                              ),
+                              IconButton(
                                 icon: const Icon(Icons.edit_outlined,
                                     size: 18),
                                 onPressed: () => context
@@ -224,11 +403,63 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
                               ),
                             ])),
                           ]);
-                        }).toList(),
+                          }).toList(),
+                        ),
                       ),
-                    ),
                   );
                 },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _TypeButton extends StatelessWidget {
+  final String label;
+  final IconData icon;
+  final Color color;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _TypeButton({
+    required this.label,
+    required this.icon,
+    required this.color,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 150),
+        padding:
+            const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
+        decoration: BoxDecoration(
+          color: selected ? color.withOpacity(0.15) : Colors.transparent,
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(
+            color: selected ? color : Colors.grey.withOpacity(0.3),
+            width: selected ? 1.5 : 1,
+          ),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, size: 16, color: selected ? color : Colors.grey),
+            const SizedBox(width: 6),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight:
+                    selected ? FontWeight.w600 : FontWeight.normal,
+                color: selected ? color : Colors.grey,
               ),
             ),
           ],

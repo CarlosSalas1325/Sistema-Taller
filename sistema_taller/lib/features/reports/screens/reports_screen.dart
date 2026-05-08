@@ -227,7 +227,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Reportes PDF')),
-      body: Padding(
+      body: SingleChildScrollView(
         padding: const EdgeInsets.all(32),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -324,7 +324,6 @@ class _ReportCard extends StatelessWidget {
     return Card(
       child: Container(
         width: 420,
-        height: 290,
         padding: const EdgeInsets.all(24),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
