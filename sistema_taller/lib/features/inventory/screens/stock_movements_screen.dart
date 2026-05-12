@@ -107,7 +107,7 @@ class _StockMovementsScreenState extends ConsumerState<StockMovementsScreen> {
                   if (filtered.isEmpty) {
                     return const Center(
                       child: Text('Sin movimientos registrados',
-                          style: TextStyle(color: Colors.white38)),
+                          style: TextStyle(color: Colors.grey)),
                     );
                   }
                   return Align(
@@ -158,11 +158,11 @@ class _StockMovementsScreenState extends ConsumerState<StockMovementsScreen> {
                             DataCell(Text('${m.newStock}')),
                             DataCell(Text(r.user?.fullName ?? '—',
                                 style: const TextStyle(
-                                    color: Colors.white60, fontSize: 12))),
+                                    fontSize: 12))),
                             DataCell(Text(
                                 m.notes.isEmpty ? '—' : m.notes,
                                 style: const TextStyle(
-                                    color: Colors.white54, fontSize: 12))),
+                                    fontSize: 12))),
                           ]);
                         }).toList(),
                           ),

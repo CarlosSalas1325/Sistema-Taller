@@ -17,6 +17,7 @@ import '../../features/services/screens/services_screen.dart';
 import '../../features/services/screens/service_form_screen.dart';
 import '../../features/parts_compat/screens/compatibility_screen.dart';
 import '../../features/reports/screens/reports_screen.dart';
+import '../../features/vehicles/screens/vehicles_screen.dart';
 
 final _rootNavigatorKey = GlobalKey<NavigatorState>();
 final _shellNavigatorKey = GlobalKey<NavigatorState>();
@@ -117,6 +118,14 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: '/compatibility',
             builder: (context, state) => const CompatibilityScreen(),
+          ),
+          GoRoute(
+            path: '/vehicles',
+            redirect: (context, state) {
+              final isAdmin = authState.isAdmin;
+              return isAdmin ? null : '/dashboard';
+            },
+            builder: (context, state) => const VehiclesScreen(),
           ),
           GoRoute(
             path: '/reports',

@@ -5,6 +5,7 @@ import 'package:drift/drift.dart' hide Column, Table;
 import '../../../core/providers/database_provider.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/widgets/table_scroll.dart';
+import '../../../core/constants/app_constants.dart';
 
 final _brandsProvider = StreamProvider.autoDispose((ref) {
   final db = ref.watch(databaseProvider);
@@ -64,10 +65,10 @@ final _appSearchResultsProvider =
 // ── By-measurements providers ──────────────────────────────────────────────
 
 class _MeasurementQuery {
-  final double lengthMm;
-  final double diameterMm;
+  final double lengthIn;
+  final double? diameterIn; // opcional
   final double tolerancePct;
-  const _MeasurementQuery(this.lengthMm, this.diameterMm, this.tolerancePct);
+  const _MeasurementQuery(this.lengthIn, this.diameterIn, this.tolerancePct);
 }
 
 final _measurementQueryProvider =
@@ -99,9 +100,11 @@ final _springsByMeasurementProvider =
     final product = row.readTable(db.products);
 
     final lenOk =
-        (sm.lengthMm - query.lengthMm).abs() / query.lengthMm <= tol;
-    final diaOk =
-        (sm.diameterMm - query.diameterMm).abs() / query.diameterMm <= tol;
+        (sm.lengthIn - query.lengthIn).abs() / query.lengthIn <= tol;
+    // Si se ingresó diámetro, filtrar también; si no, solo por largo
+    final diaOk = query.diameterIn == null ||
+        sm.diameterIn == null ||
+        (sm.diameterIn! - query.diameterIn!).abs() / query.diameterIn! <= tol;
 
     if (lenOk && diaOk) {
       // Fetch vehicle names for this product
@@ -170,11 +173,13 @@ class _CompatibilityScreenState extends ConsumerState<CompatibilityScreen>
   }
 
   void _searchByMeasurements() {
-    final length = double.tryParse(_lengthCtrl.text);
-    final diameter = double.tryParse(_diameterCtrl.text);
-    if (length == null || diameter == null || length <= 0 || diameter <= 0) {
+    final length = parseInchFraction(_lengthCtrl.text);
+    final diameter = _diameterCtrl.text.trim().isEmpty
+        ? null
+        : parseInchFraction(_diameterCtrl.text);
+    if (length == null || length <= 0) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Ingresa Largo y Diámetro válidos')),
+        const SnackBar(content: Text('Ingresa un Largo válido (ej: 23 3/4 o 233/4)')),
       );
       return;
     }
@@ -245,9 +250,9 @@ class _VehicleTab extends ConsumerWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        const Text('Marca',
+                        Text('Marca',
                             style: TextStyle(
-                                fontSize: 12, color: Colors.white60)),
+                                fontSize: 12, color: Theme.of(context).colorScheme.outline)),
                         const SizedBox(height: 6),
                         brandsAsync.when(
                           loading: () => const LinearProgressIndicator(),
@@ -272,9 +277,9 @@ class _VehicleTab extends ConsumerWidget {
                           ),
                         ),
                         const SizedBox(height: 16),
-                        const Text('Modelo',
+                        Text('Modelo',
                             style: TextStyle(
-                                fontSize: 12, color: Colors.white60)),
+                                fontSize: 12, color: Theme.of(context).colorScheme.outline)),
                         const SizedBox(height: 6),
                         modelsAsync.when(
                           loading: () => const LinearProgressIndicator(),
@@ -315,10 +320,10 @@ class _VehicleTab extends ConsumerWidget {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text('Vehículo seleccionado',
+                              Text('Vehículo seleccionado',
                                   style: TextStyle(
                                       fontSize: 11,
-                                      color: Colors.white54)),
+                                      color: Theme.of(context).colorScheme.outline)),
                               const SizedBox(height: 4),
                               Text(
                                 brandsAsync
@@ -333,17 +338,17 @@ class _VehicleTab extends ConsumerWidget {
                                     fontSize: 15),
                               ),
                               Text(model.name,
-                                  style: const TextStyle(
-                                      color: Colors.white70)),
+                                  style: TextStyle(
+                                      color: Theme.of(context).colorScheme.onSurface)),
                               Text(
                                   '${model.yearFrom} - ${model.yearTo}',
-                                  style: const TextStyle(
-                                      color: Colors.white54,
+                                  style: TextStyle(
+                                      color: Theme.of(context).colorScheme.outline,
                                       fontSize: 12)),
                               if (model.engine.isNotEmpty)
                                 Text('Motor: ${model.engine}',
-                                    style: const TextStyle(
-                                        color: Colors.white38,
+                                    style: TextStyle(
+                                        color: Theme.of(context).colorScheme.outline,
                                         fontSize: 12)),
                             ],
                           ),
@@ -372,11 +377,11 @@ class _VehicleTab extends ConsumerWidget {
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: const [
                           Icon(Icons.car_repair,
-                              color: Colors.white24, size: 64),
+                              color: Colors.black26, size: 64),
                           SizedBox(height: 16),
                           Text(
                               'Selecciona marca y modelo para ver piezas compatibles',
-                              style: TextStyle(color: Colors.white38),
+                              style: TextStyle(color: Colors.grey),
                               textAlign: TextAlign.center),
                         ],
                       ),
@@ -395,7 +400,7 @@ class _VehicleTab extends ConsumerWidget {
                             child: Text(
                                 'No hay piezas registradas para este vehículo',
                                 style:
-                                    TextStyle(color: Colors.white38)),
+                                    TextStyle(color: Colors.grey)),
                           );
                         }
                         return Card(
@@ -415,10 +420,10 @@ class _VehicleTab extends ConsumerWidget {
                                     product.stock <= product.minStock;
                                 return DataRow(cells: [
                                   DataCell(Text(product.code,
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                           fontFamily: 'monospace',
                                           fontSize: 12,
-                                          color: Colors.white60))),
+                                          color: Theme.of(context).colorScheme.outline))),
                                   DataCell(Text(product.name)),
                                   DataCell(Text(
                                       '\$${product.salePrice.toStringAsFixed(2)}')),
@@ -427,12 +432,12 @@ class _VehicleTab extends ConsumerWidget {
                                     style: TextStyle(
                                         color: isLow
                                             ? Colors.orangeAccent
-                                            : Colors.white),
+                                            : Theme.of(context).colorScheme.onSurface),
                                   )),
                                   DataCell(Text(
                                       notes.isEmpty ? '—' : notes,
-                                      style: const TextStyle(
-                                          color: Colors.white54,
+                                      style: TextStyle(
+                                          color: Theme.of(context).colorScheme.outline,
                                           fontSize: 12))),
                                 ]);
                               }).toList(),
@@ -488,38 +493,38 @@ class _MeasurementsTab extends ConsumerWidget {
                       style: Theme.of(context).textTheme.titleMedium),
                   const SizedBox(height: 16),
                   Row(children: [
-                    SizedBox(
-                      width: 180,
+                    Expanded(
                       child: TextFormField(
                         controller: lengthCtrl,
                         decoration: const InputDecoration(
-                          labelText: 'Largo (mm) *',
+                          labelText: 'Largo 1 (in) *',
                           prefixIcon: Icon(Icons.height),
-                          suffixText: 'mm',
+                          suffixText: 'in',
+                          hintText: 'Ej: 23 3/4 o 233/4',
+                          helperText: ' ',
                         ),
-                        keyboardType: const TextInputType.numberWithOptions(
-                            decimal: true),
+                        keyboardType: TextInputType.text,
                         inputFormatters: [
                           FilteringTextInputFormatter.allow(
-                              RegExp(r'^\d+\.?\d{0,1}'))
+                              RegExp(r'[\d\s/.]'))
                         ],
                       ),
                     ),
                     const SizedBox(width: 16),
-                    SizedBox(
-                      width: 180,
+                    Expanded(
                       child: TextFormField(
                         controller: diameterCtrl,
                         decoration: const InputDecoration(
-                          labelText: 'Diámetro exterior (mm) *',
+                          labelText: 'Largo 2 (in)',
                           prefixIcon: Icon(Icons.radio_button_unchecked),
-                          suffixText: 'mm',
+                          suffixText: 'in',
+                          hintText: 'Ej: 265/16',
+                          helperText: 'Opcional',
                         ),
-                        keyboardType: const TextInputType.numberWithOptions(
-                            decimal: true),
+                        keyboardType: TextInputType.text,
                         inputFormatters: [
                           FilteringTextInputFormatter.allow(
-                              RegExp(r'^\d+\.?\d{0,1}'))
+                              RegExp(r'[\d\s/.]'))
                         ],
                       ),
                     ),
@@ -531,8 +536,8 @@ class _MeasurementsTab extends ConsumerWidget {
                         children: [
                           Text(
                             'Tolerancia: ${tolerancePct.toStringAsFixed(0)}%',
-                            style: const TextStyle(
-                                fontSize: 12, color: Colors.white70),
+                            style: TextStyle(
+                                fontSize: 12, color: Theme.of(context).colorScheme.outline),
                           ),
                           Slider(
                             value: tolerancePct,
@@ -571,11 +576,11 @@ class _MeasurementsTab extends ConsumerWidget {
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Icon(Icons.straighten,
-                            color: Colors.white24, size: 64),
+                            color: Colors.black26, size: 64),
                         SizedBox(height: 16),
                         Text(
                             'Ingresa Largo y Diámetro para buscar muelles compatibles',
-                            style: TextStyle(color: Colors.white38),
+                            style: TextStyle(color: Colors.grey),
                             textAlign: TextAlign.center),
                       ],
                     ),
@@ -585,7 +590,7 @@ class _MeasurementsTab extends ConsumerWidget {
                   return const Center(
                     child: Text(
                         'No se encontraron muelles con esas medidas',
-                        style: TextStyle(color: Colors.white38)),
+                        style: TextStyle(color: Colors.grey)),
                   );
                 }
 
@@ -593,8 +598,8 @@ class _MeasurementsTab extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text('${results.length} resultado(s)',
-                        style: const TextStyle(
-                            color: Colors.white54, fontSize: 13)),
+                        style: TextStyle(
+                            color: Theme.of(context).colorScheme.outline, fontSize: 13)),
                     const SizedBox(height: 8),
                     Expanded(
                       child: Card(
@@ -604,10 +609,10 @@ class _MeasurementsTab extends ConsumerWidget {
                               DataColumn(label: Text('Código')),
                               DataColumn(label: Text('Descripción')),
                               DataColumn(
-                                  label: Text('Largo\n(mm)'),
+                                  label: Text('Largo\n(in)'),
                                   numeric: true),
                               DataColumn(
-                                  label: Text('Diámetro\n(mm)'),
+                                  label: Text('Diámetro\n(in)'),
                                   numeric: true),
                               DataColumn(
                                   label: Text('Stock'), numeric: true),
@@ -621,10 +626,10 @@ class _MeasurementsTab extends ConsumerWidget {
                               return DataRow(cells: [
                                 DataCell(Row(children: [
                                   Text(p.code,
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                           fontFamily: 'monospace',
                                           fontSize: 12,
-                                          color: Colors.white60)),
+                                          color: Theme.of(context).colorScheme.outline)),
                                   if (p.condition == 'usado') ...[
                                     const SizedBox(width: 4),
                                     Container(
@@ -651,11 +656,13 @@ class _MeasurementsTab extends ConsumerWidget {
                                 DataCell(Text(p.name,
                                     style: const TextStyle(fontSize: 13))),
                                 DataCell(Text(
-                                    sm.lengthMm.toStringAsFixed(1),
+                                    formatInchFraction(sm.lengthIn),
                                     style: const TextStyle(
                                         fontFamily: 'monospace'))),
                                 DataCell(Text(
-                                    sm.diameterMm.toStringAsFixed(1),
+                                    sm.diameterIn != null
+                                        ? formatInchFraction(sm.diameterIn!)
+                                        : '—',
                                     style: const TextStyle(
                                         fontFamily: 'monospace'))),
                                 DataCell(Text(
@@ -663,14 +670,14 @@ class _MeasurementsTab extends ConsumerWidget {
                                   style: TextStyle(
                                       color: isLow
                                           ? Colors.orangeAccent
-                                          : Colors.white),
+                                          : Theme.of(context).colorScheme.onSurface),
                                 )),
                                 DataCell(Text(
                                     '\$${p.salePrice.toStringAsFixed(2)}')),
                                 DataCell(Text(
                                     r.vehicleNames ?? '—',
-                                    style: const TextStyle(
-                                        color: Colors.white54,
+                                    style: TextStyle(
+                                        color: Theme.of(context).colorScheme.outline,
                                         fontSize: 12))),
                               ]);
                             }).toList(),
@@ -752,11 +759,11 @@ class _ApplicationTabState extends ConsumerState<_ApplicationTab> {
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Icon(Icons.directions_car_outlined,
-                            color: Colors.white24, size: 64),
+                            color: Colors.black26, size: 64),
                         SizedBox(height: 16),
                         Text(
                             'Escribe el nombre del vehículo y presiona Buscar',
-                            style: TextStyle(color: Colors.white38),
+                            style: TextStyle(color: Colors.grey),
                             textAlign: TextAlign.center),
                       ],
                     ),
@@ -771,7 +778,7 @@ class _ApplicationTabState extends ConsumerState<_ApplicationTab> {
                           child: Text(
                               'Sin resultados para "$query"',
                               style:
-                                  const TextStyle(color: Colors.white38)),
+                                  const TextStyle(color: Colors.grey)),
                         );
                       }
                       return Column(
@@ -779,8 +786,8 @@ class _ApplicationTabState extends ConsumerState<_ApplicationTab> {
                         children: [
                           Text(
                             '${products.length} pieza(s) compatibles con "$query"',
-                            style: const TextStyle(
-                                color: Colors.white54, fontSize: 13),
+                            style: TextStyle(
+                                color: Theme.of(context).colorScheme.outline, fontSize: 13),
                           ),
                           const SizedBox(height: 8),
                           Expanded(
@@ -800,10 +807,10 @@ class _ApplicationTabState extends ConsumerState<_ApplicationTab> {
                                         p.stock <= p.minStock;
                                     return DataRow(cells: [
                                       DataCell(Text(p.code,
-                                          style: const TextStyle(
+                                          style: TextStyle(
                                               fontFamily: 'monospace',
                                               fontSize: 12,
-                                              color: Colors.white60))),
+                                              color: Theme.of(context).colorScheme.outline))),
                                       DataCell(Text(p.name)),
                                       DataCell(Text(
                                           '\$${p.salePrice.toStringAsFixed(2)}')),
@@ -812,12 +819,12 @@ class _ApplicationTabState extends ConsumerState<_ApplicationTab> {
                                         style: TextStyle(
                                             color: isLow
                                                 ? Colors.orangeAccent
-                                                : Colors.white),
+                                                : Theme.of(context).colorScheme.onSurface),
                                       )),
                                       DataCell(p.applications.isEmpty
                                         ? const Text('—',
                                             style: TextStyle(
-                                                color: Colors.white38))
+                                                color: Colors.grey))
                                         : _ApplicationsCell(
                                             p.applications)),
                                     ]);

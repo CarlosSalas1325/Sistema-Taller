@@ -21,6 +21,7 @@ class _AppShellState extends ConsumerState<AppShell> {
     _NavItem(icon: Icons.inventory_2_outlined, activeIcon: Icons.inventory_2, label: 'Inventario', path: '/inventory'),
     _NavItem(icon: Icons.miscellaneous_services_outlined, activeIcon: Icons.miscellaneous_services, label: 'Servicios', path: '/services'),
     _NavItem(icon: Icons.car_repair_outlined, activeIcon: Icons.car_repair, label: 'Compatibilidad', path: '/compatibility'),
+    _NavItem(icon: Icons.directions_car_outlined, activeIcon: Icons.directions_car, label: 'Vehículos', path: '/vehicles'),
     _NavItem(icon: Icons.bar_chart_outlined, activeIcon: Icons.bar_chart, label: 'Reportes', path: '/reports'),
   ];
 

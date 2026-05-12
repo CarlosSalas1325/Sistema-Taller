@@ -224,13 +224,11 @@ class _PurchaseOrderScreenState extends ConsumerState<PurchaseOrderScreen> {
                                             fontSize: 13)),
                                     subtitle: Text(p.code,
                                         style: const TextStyle(
-                                            fontSize: 11,
-                                            color: Colors.white38)),
+                                            fontSize: 11)),
                                     trailing: Text(
                                         'Stock: ${p.stock}',
                                         style: const TextStyle(
-                                            fontSize: 12,
-                                            color: Colors.white54)),
+                                            fontSize: 12)),
                                     onTap: () => _addProduct(p),
                                   );
                                 },
@@ -265,7 +263,7 @@ class _PurchaseOrderScreenState extends ConsumerState<PurchaseOrderScreen> {
                           child: Center(
                             child: Text('Busca y agrega productos',
                                 style:
-                                    TextStyle(color: Colors.white38)),
+                                    TextStyle(color: Colors.grey)),
                           ),
                         )
                       else
