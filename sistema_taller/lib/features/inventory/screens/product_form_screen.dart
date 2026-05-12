@@ -93,10 +93,11 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
 
         if (sm != null) {
           _existingSpringMeasurementId = sm.id;
-          _lengthCtrl.text = sm.lengthMm.toStringAsFixed(1);
-          _diameterCtrl.text = sm.diameterMm.toStringAsFixed(1);
+          _lengthCtrl.text = formatInchFraction(sm.lengthIn);
+          _diameterCtrl.text =
+              sm.diameterIn != null ? formatInchFraction(sm.diameterIn!) : '';
           _coilDiameterCtrl.text =
-              sm.coilDiameterMm?.toStringAsFixed(1) ?? '';
+              sm.coilDiameterIn != null ? formatInchFraction(sm.coilDiameterIn!) : '';
           _loadKgCtrl.text = sm.loadKg?.toStringAsFixed(1) ?? '';
           _springPosition = sm.position;
         }
@@ -133,14 +134,11 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
       );
       return;
     }
-    // If Muelles: validate required measurements
+    // If Muelles: only largo is required
     if (_isMuelles) {
-      if (_lengthCtrl.text.trim().isEmpty ||
-          _diameterCtrl.text.trim().isEmpty) {
+      if (_lengthCtrl.text.trim().isEmpty) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-              content:
-                  Text('Medidas requeridas: Largo y Diámetro exterior')),
+          const SnackBar(content: Text('El Largo del muelle es requerido')),
         );
         return;
       }
@@ -198,29 +196,32 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
       }
 
       // Save/update spring measurements
-      if (_isMuelles &&
-          _lengthCtrl.text.isNotEmpty &&
-          _diameterCtrl.text.isNotEmpty) {
-        final smCompanion = SpringMeasurementsCompanion(
-          productId: Value(productId),
-          lengthMm: Value(double.parse(_lengthCtrl.text)),
-          diameterMm: Value(double.parse(_diameterCtrl.text)),
-          coilDiameterMm: Value(_coilDiameterCtrl.text.isNotEmpty
-              ? double.tryParse(_coilDiameterCtrl.text)
-              : null),
-          loadKg: Value(_loadKgCtrl.text.isNotEmpty
-              ? double.tryParse(_loadKgCtrl.text)
-              : null),
-          position: Value(_springPosition),
-        );
+      if (_isMuelles && _lengthCtrl.text.isNotEmpty) {
+        final parsedLength = parseInchFraction(_lengthCtrl.text);
+        if (parsedLength != null) {
+          final smCompanion = SpringMeasurementsCompanion(
+            productId: Value(productId),
+            lengthIn: Value(parsedLength),
+            diameterIn: Value(_diameterCtrl.text.isNotEmpty
+                ? parseInchFraction(_diameterCtrl.text)
+                : null),
+            coilDiameterIn: Value(_coilDiameterCtrl.text.isNotEmpty
+                ? parseInchFraction(_coilDiameterCtrl.text)
+                : null),
+            loadKg: Value(_loadKgCtrl.text.isNotEmpty
+                ? double.tryParse(_loadKgCtrl.text)
+                : null),
+            position: Value(_springPosition),
+          );
 
-        if (_existingSpringMeasurementId != null) {
-          await (db.update(db.springMeasurements)
-                ..where((s) =>
-                    s.id.equals(_existingSpringMeasurementId!)))
-              .write(smCompanion);
-        } else {
-          await db.into(db.springMeasurements).insert(smCompanion);
+          if (_existingSpringMeasurementId != null) {
+            await (db.update(db.springMeasurements)
+                  ..where((s) =>
+                      s.id.equals(_existingSpringMeasurementId!)))
+                .write(smCompanion);
+          } else {
+            await db.into(db.springMeasurements).insert(smCompanion);
+          }
         }
       }
 
@@ -298,8 +299,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
                           // Condition selector
                           Row(
                             children: [
-                              const Text('Condición:',
-                                  style: TextStyle(color: Colors.white70)),
+                                  const Text('Condición:'),
                               const SizedBox(width: 16),
                               ChoiceChip(
                                 label: const Text('Nuevo'),
@@ -340,11 +340,11 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
                                   helperStyle: TextStyle(
                                       fontSize: 11,
                                       color: isEditing
-                                          ? Colors.white38
+                                          ? Theme.of(context).colorScheme.outline
                                           : Colors.orange),
                                 ),
                                 style: isEditing
-                                    ? const TextStyle(color: Colors.white38)
+                                    ? TextStyle(color: Theme.of(context).colorScheme.outline)
                                     : null,
                                 validator: (v) {
                                   if (_condition == 'nuevo' &&
@@ -476,8 +476,8 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
                                           const Icon(Icons.numbers),
                                     ),
                                     style: isEditing
-                                        ? const TextStyle(
-                                            color: Colors.white38)
+                                        ? TextStyle(
+                                            color: Theme.of(context).colorScheme.outline)
                                         : null,
                                     keyboardType: TextInputType.number,
                                     inputFormatters: [
@@ -489,16 +489,16 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
                                     Padding(
                                       padding: const EdgeInsets.only(
                                           top: 4, left: 4),
-                                      child: Row(children: const [
+                                      child: Row(children: [
                                         Icon(Icons.tune,
                                             size: 11,
-                                            color: Colors.white38),
-                                        SizedBox(width: 4),
+                                            color: Theme.of(context).colorScheme.outline),
+                                        const SizedBox(width: 4),
                                         Text(
                                           'Usa el botón en inventario',
                                           style: TextStyle(
                                               fontSize: 11,
-                                              color: Colors.white38),
+                                              color: Theme.of(context).colorScheme.outline),
                                         ),
                                       ]),
                                     ),
@@ -561,10 +561,10 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
                                           color: Colors.deepOrangeAccent)),
                             ]),
                             const SizedBox(height: 8),
-                            const Text(
+                            Text(
                                 'Estas medidas permiten búsqueda por compatibilidad dimensional.',
                                 style: TextStyle(
-                                    fontSize: 12, color: Colors.white54)),
+                                    fontSize: 12, color: Theme.of(context).colorScheme.outline)),
                             const SizedBox(height: 20),
 
                             // Largo y Diámetro exterior (requeridos)
@@ -573,16 +573,16 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
                                 child: TextFormField(
                                   controller: _lengthCtrl,
                                   decoration: const InputDecoration(
-                                    labelText: 'Largo (mm) *',
+                                    labelText: 'Largo primera mitad (in) *',
                                     prefixIcon: Icon(Icons.height),
-                                    suffixText: 'mm',
+                                    suffixText: 'in',
+                                    hintText: 'Ej: 23 3/4 o 233/4',
+                                    helperText: ' ',
                                   ),
-                                  keyboardType:
-                                      const TextInputType.numberWithOptions(
-                                          decimal: true),
+                                  keyboardType: TextInputType.text,
                                   inputFormatters: [
                                     FilteringTextInputFormatter.allow(
-                                        RegExp(r'^\d+\.?\d{0,1}'))
+                                        RegExp(r'[\d\s/.]'))
                                   ],
                                 ),
                               ),
@@ -591,16 +591,16 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
                                 child: TextFormField(
                                   controller: _diameterCtrl,
                                   decoration: const InputDecoration(
-                                    labelText: 'Diámetro exterior (mm) *',
+                                    labelText: 'Largo segunda mitad (in) *',
                                     prefixIcon: Icon(Icons.radio_button_unchecked),
-                                    suffixText: 'mm',
+                                    suffixText: 'in',
+                                    hintText: 'Ej: 265/16',
+                                    helperText: 'Opcional',
                                   ),
-                                  keyboardType:
-                                      const TextInputType.numberWithOptions(
-                                          decimal: true),
+                                  keyboardType: TextInputType.text,
                                   inputFormatters: [
                                     FilteringTextInputFormatter.allow(
-                                        RegExp(r'^\d+\.?\d{0,1}'))
+                                        RegExp(r'[\d\s/.]'))
                                   ],
                                 ),
                               ),
@@ -613,16 +613,14 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
                                 child: TextFormField(
                                   controller: _coilDiameterCtrl,
                                   decoration: const InputDecoration(
-                                    labelText: 'Diámetro espira (mm)',
-                                    suffixText: 'mm',
+                                    labelText: 'Diámetro espira (in)',
+                                    suffixText: 'in',
                                     helperText: 'Opcional',
                                   ),
-                                  keyboardType:
-                                      const TextInputType.numberWithOptions(
-                                          decimal: true),
+                                  keyboardType: TextInputType.text,
                                   inputFormatters: [
                                     FilteringTextInputFormatter.allow(
-                                        RegExp(r'^\d+\.?\d{0,1}'))
+                                        RegExp(r'[\d\s/.]'))
                                   ],
                                 ),
                               ),
@@ -649,9 +647,9 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
 
                             // Posición
                             Row(children: [
-                              const Text('Posición:',
-                                  style:
-                                      TextStyle(color: Colors.white70)),
+                              Text('Posición:',
+                                  style: TextStyle(
+                                      color: Theme.of(context).colorScheme.onSurface)),
                               const SizedBox(width: 16),
                               ChoiceChip(
                                 label: const Text('Delantera'),

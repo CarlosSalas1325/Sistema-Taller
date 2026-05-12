@@ -70,9 +70,9 @@ class PartsCompatibility extends Table {
 class SpringMeasurements extends Table {
   IntColumn get id => integer().autoIncrement()();
   IntColumn get productId => integer().references(Products, #id)();
-  RealColumn get lengthMm => real()(); // largo en mm
-  RealColumn get diameterMm => real()(); // diámetro exterior en mm
-  RealColumn get coilDiameterMm =>
+  RealColumn get lengthIn => real()(); // largo en pulgadas
+  RealColumn get diameterIn => real().nullable()(); // diámetro exterior en pulgadas (opcional)
+  RealColumn get coilDiameterIn =>
       real().nullable()(); // diámetro del alambre (opcional)
   RealColumn get loadKg => real().nullable()(); // carga en kg (opcional)
   TextColumn get position =>
@@ -86,9 +86,9 @@ class VehicleSpringSpecs extends Table {
   IntColumn get vehicleModelId => integer().references(VehicleModels, #id)();
   TextColumn get position =>
       text().withDefault(const Constant('ambas'))(); // delantera|trasera|ambas
-  RealColumn get lengthMm => real()();
-  RealColumn get diameterMm => real()();
-  RealColumn get coilDiameterMm => real().nullable()();
+  RealColumn get lengthIn => real()();
+  RealColumn get diameterIn => real().nullable()();
+  RealColumn get coilDiameterIn => real().nullable()();
   RealColumn get loadKg => real().nullable()();
   // Tolerancia en % para coincidencia de medidas (ej: 5 = ±5%)
   RealColumn get tolerancePct => real().withDefault(const Constant(5.0))();
@@ -214,7 +214,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(_openConnection());
 
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 8;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -248,10 +248,167 @@ class AppDatabase extends _$AppDatabase {
             await m.addColumn(sales, sales.fiscalRfc);
             await m.addColumn(sales, sales.fiscalEmail);
           }
-        },
+          if (from < 7) {
+            // v7: medidas de muelles cambiadas de mm a pulgadas (drop+recreate)
+            await m.drop(springMeasurements);
+            await m.createTable(springMeasurements);
+            await m.drop(vehicleSpringSpecs);
+            await m.createTable(vehicleSpringSpecs);
+          }
+          if (from < 8) {
+            // v8: diameterIn pasa a ser opcional (nullable)
+            await m.drop(springMeasurements);
+            await m.createTable(springMeasurements);
+            await m.drop(vehicleSpringSpecs);
+            await m.createTable(vehicleSpringSpecs);
+          }        },
       );
 
   static QueryExecutor _openConnection() {
     return driftDatabase(name: 'sistema_taller_db');
+  }
+
+  // ─── Vehicle Brands CRUD ───────────────────────────────────────────────
+
+  Stream<List<VehicleBrand>> watchAllBrands() =>
+      (select(vehicleBrands)..orderBy([(b) => OrderingTerm.asc(b.name)]))
+          .watch();
+
+  Future<int> insertBrand(String name) async {
+    final trimmed = name.trim();
+    final existing = await (select(vehicleBrands)
+          ..where((b) => b.name.lower().equals(trimmed.toLowerCase())))
+        .getSingleOrNull();
+    if (existing != null) {
+      throw Exception('Ya existe una marca llamada "${existing.name}"');
+    }
+    return into(vehicleBrands)
+        .insert(VehicleBrandsCompanion.insert(name: trimmed));
+  }
+
+  Future<void> updateBrand(int id, String name) async {
+    final trimmed = name.trim();
+    final existing = await (select(vehicleBrands)
+          ..where((b) =>
+              b.name.lower().equals(trimmed.toLowerCase()) &
+              b.id.equals(id).not()))
+        .getSingleOrNull();
+    if (existing != null) {
+      throw Exception('Ya existe una marca llamada "${existing.name}"');
+    }
+    await (update(vehicleBrands)..where((b) => b.id.equals(id))).write(
+      VehicleBrandsCompanion(name: Value(trimmed)),
+    );
+  }
+
+  Future<int> deleteBrand(int id) =>
+      (delete(vehicleBrands)..where((b) => b.id.equals(id))).go();
+
+  Future<int> countModelsForBrand(int brandId) async {
+    final count = countAll();
+    final query = selectOnly(vehicleModels)
+      ..addColumns([count])
+      ..where(vehicleModels.brandId.equals(brandId));
+    final row = await query.getSingle();
+    return row.read(count) ?? 0;
+  }
+
+  // ─── Vehicle Models CRUD ───────────────────────────────────────────────
+
+  Stream<List<VehicleModel>> watchModelsForBrand(int brandId) =>
+      (select(vehicleModels)
+            ..where((m) => m.brandId.equals(brandId))
+            ..orderBy([(m) => OrderingTerm.asc(m.name)]))
+          .watch();
+
+  Future<int> insertVehicleModel({
+    required int brandId,
+    required String name,
+    required int yearFrom,
+    required int yearTo,
+    String engine = '',
+  }) =>
+      into(vehicleModels).insert(VehicleModelsCompanion.insert(
+        brandId: brandId,
+        name: name,
+        yearFrom: yearFrom,
+        yearTo: yearTo,
+        engine: Value(engine),
+      ));
+
+  Future<void> updateVehicleModel({
+    required int id,
+    required int brandId,
+    required String name,
+    required int yearFrom,
+    required int yearTo,
+    String engine = '',
+  }) =>
+      (update(vehicleModels)..where((m) => m.id.equals(id))).write(
+        VehicleModelsCompanion(
+          brandId: Value(brandId),
+          name: Value(name),
+          yearFrom: Value(yearFrom),
+          yearTo: Value(yearTo),
+          engine: Value(engine),
+        ),
+      );
+
+  Future<int> deleteVehicleModel(int id) =>
+      (delete(vehicleModels)..where((m) => m.id.equals(id))).go();
+
+  Future<int> countCompatibilitiesForModel(int modelId) async {
+    final count = countAll();
+    final query = selectOnly(partsCompatibility)
+      ..addColumns([count])
+      ..where(partsCompatibility.vehicleModelId.equals(modelId));
+    final row = await query.getSingle();
+    return row.read(count) ?? 0;
+  }
+
+  // ─── Parts Compatibility CRUD ──────────────────────────────────────────
+
+  /// Returns all [Product]s linked to [modelId] via PartsCompatibility.
+  Stream<List<Product>> watchProductsForModel(int modelId) {
+    final query = select(products).join([
+      innerJoin(partsCompatibility,
+          partsCompatibility.productId.equalsExp(products.id)),
+    ])
+      ..where(partsCompatibility.vehicleModelId.equals(modelId))
+      ..orderBy([OrderingTerm.asc(products.name)]);
+    return query.watch().map((rows) => rows.map((r) => r.readTable(products)).toList());
+  }
+
+  /// Returns all active products whose name or code contains [query].
+  Future<List<Product>> searchProducts(String query) {
+    final q = '%${query.trim()}%';
+    return (select(products)
+          ..where((p) =>
+              p.isActive.equals(true) &
+              (p.name.like(q) | p.code.like(q)))
+          ..orderBy([(p) => OrderingTerm.asc(p.name)])
+          ..limit(50))
+        .get();
+  }
+
+  Future<void> addCompatibility(int productId, int modelId) async {
+    final existing = await (select(partsCompatibility)
+          ..where((c) =>
+              c.productId.equals(productId) &
+              c.vehicleModelId.equals(modelId)))
+        .getSingleOrNull();
+    if (existing != null) return; // already linked
+    await into(partsCompatibility).insert(
+      PartsCompatibilityCompanion.insert(
+          productId: productId, vehicleModelId: modelId),
+    );
+  }
+
+  Future<void> removeCompatibility(int productId, int modelId) async {
+    await (delete(partsCompatibility)
+          ..where((c) =>
+              c.productId.equals(productId) &
+              c.vehicleModelId.equals(modelId)))
+        .go();
   }
 }

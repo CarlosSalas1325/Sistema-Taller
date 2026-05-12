@@ -80,10 +80,10 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
           ),
           pw.SizedBox(height: 8),
           pw.Text(
-              'Período: ${dateFormat.format(_dateRange!.start)} — ${dateFormat.format(_dateRange!.end)}',
+              'Periodo: ${dateFormat.format(_dateRange!.start)} al ${dateFormat.format(_dateRange!.end)}',
               style: const pw.TextStyle(fontSize: 11, color: PdfColors.grey700)),
           pw.Text(
-              'Generado por: ${user?.fullName ?? '—'} · ${dateFormat.format(DateTime.now())}',
+              'Generado por: ${user?.fullName ?? '-'} - ${dateFormat.format(DateTime.now())}',
               style: const pw.TextStyle(fontSize: 10, color: PdfColors.grey500)),
           pw.SizedBox(height: 16),
 
@@ -119,8 +119,8 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
               s.posType,
               s.saleType,
               currency.format(s.subtotal),
-              s.discountAmount > 0 ? currency.format(s.discountAmount) : '—',
-              s.ivaApplied ? currency.format(s.ivaAmount) : '—',
+              s.discountAmount > 0 ? currency.format(s.discountAmount) : '-',
+              s.ivaApplied ? currency.format(s.ivaAmount) : '-',
               currency.format(s.total),
               s.status,
             ]).toList(),
@@ -177,7 +177,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
           ),
           pw.SizedBox(height: 4),
           pw.Text(
-              'Generado por: ${user?.fullName ?? '—'} · ${dateFormat.format(DateTime.now())}',
+              'Generado por: ${user?.fullName ?? '-'} - ${dateFormat.format(DateTime.now())}',
               style: const pw.TextStyle(fontSize: 10, color: PdfColors.grey500)),
           pw.SizedBox(height: 16),
 
@@ -193,11 +193,11 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
               return [
                 p.code,
                 p.name,
-                cat?.name ?? '—',
+                cat?.name ?? '-',
                 currency.format(p.salePrice),
                 '${p.stock} ${p.unit}',
                 '${p.minStock}',
-                isLow ? '⚠ BAJO' : 'OK',
+                isLow ? '! BAJO' : 'OK',
               ];
             }).toList(),
             headerStyle: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 9),

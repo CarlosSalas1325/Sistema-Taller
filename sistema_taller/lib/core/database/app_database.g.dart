@@ -2453,34 +2453,34 @@ class $SpringMeasurementsTable extends SpringMeasurements
       'REFERENCES products (id)',
     ),
   );
-  static const VerificationMeta _lengthMmMeta = const VerificationMeta(
-    'lengthMm',
+  static const VerificationMeta _lengthInMeta = const VerificationMeta(
+    'lengthIn',
   );
   @override
-  late final GeneratedColumn<double> lengthMm = GeneratedColumn<double>(
-    'length_mm',
+  late final GeneratedColumn<double> lengthIn = GeneratedColumn<double>(
+    'length_in',
     aliasedName,
     false,
     type: DriftSqlType.double,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _diameterMmMeta = const VerificationMeta(
-    'diameterMm',
+  static const VerificationMeta _diameterInMeta = const VerificationMeta(
+    'diameterIn',
   );
   @override
-  late final GeneratedColumn<double> diameterMm = GeneratedColumn<double>(
-    'diameter_mm',
+  late final GeneratedColumn<double> diameterIn = GeneratedColumn<double>(
+    'diameter_in',
     aliasedName,
-    false,
+    true,
     type: DriftSqlType.double,
-    requiredDuringInsert: true,
+    requiredDuringInsert: false,
   );
-  static const VerificationMeta _coilDiameterMmMeta = const VerificationMeta(
-    'coilDiameterMm',
+  static const VerificationMeta _coilDiameterInMeta = const VerificationMeta(
+    'coilDiameterIn',
   );
   @override
-  late final GeneratedColumn<double> coilDiameterMm = GeneratedColumn<double>(
-    'coil_diameter_mm',
+  late final GeneratedColumn<double> coilDiameterIn = GeneratedColumn<double>(
+    'coil_diameter_in',
     aliasedName,
     true,
     type: DriftSqlType.double,
@@ -2521,9 +2521,9 @@ class $SpringMeasurementsTable extends SpringMeasurements
   List<GeneratedColumn> get $columns => [
     id,
     productId,
-    lengthMm,
-    diameterMm,
-    coilDiameterMm,
+    lengthIn,
+    diameterIn,
+    coilDiameterIn,
     loadKg,
     position,
     notes,
@@ -2551,28 +2551,26 @@ class $SpringMeasurementsTable extends SpringMeasurements
     } else if (isInserting) {
       context.missing(_productIdMeta);
     }
-    if (data.containsKey('length_mm')) {
+    if (data.containsKey('length_in')) {
       context.handle(
-        _lengthMmMeta,
-        lengthMm.isAcceptableOrUnknown(data['length_mm']!, _lengthMmMeta),
+        _lengthInMeta,
+        lengthIn.isAcceptableOrUnknown(data['length_in']!, _lengthInMeta),
       );
     } else if (isInserting) {
-      context.missing(_lengthMmMeta);
+      context.missing(_lengthInMeta);
     }
-    if (data.containsKey('diameter_mm')) {
+    if (data.containsKey('diameter_in')) {
       context.handle(
-        _diameterMmMeta,
-        diameterMm.isAcceptableOrUnknown(data['diameter_mm']!, _diameterMmMeta),
+        _diameterInMeta,
+        diameterIn.isAcceptableOrUnknown(data['diameter_in']!, _diameterInMeta),
       );
-    } else if (isInserting) {
-      context.missing(_diameterMmMeta);
     }
-    if (data.containsKey('coil_diameter_mm')) {
+    if (data.containsKey('coil_diameter_in')) {
       context.handle(
-        _coilDiameterMmMeta,
-        coilDiameterMm.isAcceptableOrUnknown(
-          data['coil_diameter_mm']!,
-          _coilDiameterMmMeta,
+        _coilDiameterInMeta,
+        coilDiameterIn.isAcceptableOrUnknown(
+          data['coil_diameter_in']!,
+          _coilDiameterInMeta,
         ),
       );
     }
@@ -2611,17 +2609,17 @@ class $SpringMeasurementsTable extends SpringMeasurements
         DriftSqlType.int,
         data['${effectivePrefix}product_id'],
       )!,
-      lengthMm: attachedDatabase.typeMapping.read(
+      lengthIn: attachedDatabase.typeMapping.read(
         DriftSqlType.double,
-        data['${effectivePrefix}length_mm'],
+        data['${effectivePrefix}length_in'],
       )!,
-      diameterMm: attachedDatabase.typeMapping.read(
+      diameterIn: attachedDatabase.typeMapping.read(
         DriftSqlType.double,
-        data['${effectivePrefix}diameter_mm'],
-      )!,
-      coilDiameterMm: attachedDatabase.typeMapping.read(
+        data['${effectivePrefix}diameter_in'],
+      ),
+      coilDiameterIn: attachedDatabase.typeMapping.read(
         DriftSqlType.double,
-        data['${effectivePrefix}coil_diameter_mm'],
+        data['${effectivePrefix}coil_diameter_in'],
       ),
       loadKg: attachedDatabase.typeMapping.read(
         DriftSqlType.double,
@@ -2648,18 +2646,18 @@ class SpringMeasurement extends DataClass
     implements Insertable<SpringMeasurement> {
   final int id;
   final int productId;
-  final double lengthMm;
-  final double diameterMm;
-  final double? coilDiameterMm;
+  final double lengthIn;
+  final double? diameterIn;
+  final double? coilDiameterIn;
   final double? loadKg;
   final String position;
   final String notes;
   const SpringMeasurement({
     required this.id,
     required this.productId,
-    required this.lengthMm,
-    required this.diameterMm,
-    this.coilDiameterMm,
+    required this.lengthIn,
+    this.diameterIn,
+    this.coilDiameterIn,
     this.loadKg,
     required this.position,
     required this.notes,
@@ -2669,10 +2667,12 @@ class SpringMeasurement extends DataClass
     final map = <String, Expression>{};
     map['id'] = Variable<int>(id);
     map['product_id'] = Variable<int>(productId);
-    map['length_mm'] = Variable<double>(lengthMm);
-    map['diameter_mm'] = Variable<double>(diameterMm);
-    if (!nullToAbsent || coilDiameterMm != null) {
-      map['coil_diameter_mm'] = Variable<double>(coilDiameterMm);
+    map['length_in'] = Variable<double>(lengthIn);
+    if (!nullToAbsent || diameterIn != null) {
+      map['diameter_in'] = Variable<double>(diameterIn);
+    }
+    if (!nullToAbsent || coilDiameterIn != null) {
+      map['coil_diameter_in'] = Variable<double>(coilDiameterIn);
     }
     if (!nullToAbsent || loadKg != null) {
       map['load_kg'] = Variable<double>(loadKg);
@@ -2686,11 +2686,13 @@ class SpringMeasurement extends DataClass
     return SpringMeasurementsCompanion(
       id: Value(id),
       productId: Value(productId),
-      lengthMm: Value(lengthMm),
-      diameterMm: Value(diameterMm),
-      coilDiameterMm: coilDiameterMm == null && nullToAbsent
+      lengthIn: Value(lengthIn),
+      diameterIn: diameterIn == null && nullToAbsent
           ? const Value.absent()
-          : Value(coilDiameterMm),
+          : Value(diameterIn),
+      coilDiameterIn: coilDiameterIn == null && nullToAbsent
+          ? const Value.absent()
+          : Value(coilDiameterIn),
       loadKg: loadKg == null && nullToAbsent
           ? const Value.absent()
           : Value(loadKg),
@@ -2707,9 +2709,9 @@ class SpringMeasurement extends DataClass
     return SpringMeasurement(
       id: serializer.fromJson<int>(json['id']),
       productId: serializer.fromJson<int>(json['productId']),
-      lengthMm: serializer.fromJson<double>(json['lengthMm']),
-      diameterMm: serializer.fromJson<double>(json['diameterMm']),
-      coilDiameterMm: serializer.fromJson<double?>(json['coilDiameterMm']),
+      lengthIn: serializer.fromJson<double>(json['lengthIn']),
+      diameterIn: serializer.fromJson<double?>(json['diameterIn']),
+      coilDiameterIn: serializer.fromJson<double?>(json['coilDiameterIn']),
       loadKg: serializer.fromJson<double?>(json['loadKg']),
       position: serializer.fromJson<String>(json['position']),
       notes: serializer.fromJson<String>(json['notes']),
@@ -2721,9 +2723,9 @@ class SpringMeasurement extends DataClass
     return <String, dynamic>{
       'id': serializer.toJson<int>(id),
       'productId': serializer.toJson<int>(productId),
-      'lengthMm': serializer.toJson<double>(lengthMm),
-      'diameterMm': serializer.toJson<double>(diameterMm),
-      'coilDiameterMm': serializer.toJson<double?>(coilDiameterMm),
+      'lengthIn': serializer.toJson<double>(lengthIn),
+      'diameterIn': serializer.toJson<double?>(diameterIn),
+      'coilDiameterIn': serializer.toJson<double?>(coilDiameterIn),
       'loadKg': serializer.toJson<double?>(loadKg),
       'position': serializer.toJson<String>(position),
       'notes': serializer.toJson<String>(notes),
@@ -2733,20 +2735,20 @@ class SpringMeasurement extends DataClass
   SpringMeasurement copyWith({
     int? id,
     int? productId,
-    double? lengthMm,
-    double? diameterMm,
-    Value<double?> coilDiameterMm = const Value.absent(),
+    double? lengthIn,
+    Value<double?> diameterIn = const Value.absent(),
+    Value<double?> coilDiameterIn = const Value.absent(),
     Value<double?> loadKg = const Value.absent(),
     String? position,
     String? notes,
   }) => SpringMeasurement(
     id: id ?? this.id,
     productId: productId ?? this.productId,
-    lengthMm: lengthMm ?? this.lengthMm,
-    diameterMm: diameterMm ?? this.diameterMm,
-    coilDiameterMm: coilDiameterMm.present
-        ? coilDiameterMm.value
-        : this.coilDiameterMm,
+    lengthIn: lengthIn ?? this.lengthIn,
+    diameterIn: diameterIn.present ? diameterIn.value : this.diameterIn,
+    coilDiameterIn: coilDiameterIn.present
+        ? coilDiameterIn.value
+        : this.coilDiameterIn,
     loadKg: loadKg.present ? loadKg.value : this.loadKg,
     position: position ?? this.position,
     notes: notes ?? this.notes,
@@ -2755,13 +2757,13 @@ class SpringMeasurement extends DataClass
     return SpringMeasurement(
       id: data.id.present ? data.id.value : this.id,
       productId: data.productId.present ? data.productId.value : this.productId,
-      lengthMm: data.lengthMm.present ? data.lengthMm.value : this.lengthMm,
-      diameterMm: data.diameterMm.present
-          ? data.diameterMm.value
-          : this.diameterMm,
-      coilDiameterMm: data.coilDiameterMm.present
-          ? data.coilDiameterMm.value
-          : this.coilDiameterMm,
+      lengthIn: data.lengthIn.present ? data.lengthIn.value : this.lengthIn,
+      diameterIn: data.diameterIn.present
+          ? data.diameterIn.value
+          : this.diameterIn,
+      coilDiameterIn: data.coilDiameterIn.present
+          ? data.coilDiameterIn.value
+          : this.coilDiameterIn,
       loadKg: data.loadKg.present ? data.loadKg.value : this.loadKg,
       position: data.position.present ? data.position.value : this.position,
       notes: data.notes.present ? data.notes.value : this.notes,
@@ -2773,9 +2775,9 @@ class SpringMeasurement extends DataClass
     return (StringBuffer('SpringMeasurement(')
           ..write('id: $id, ')
           ..write('productId: $productId, ')
-          ..write('lengthMm: $lengthMm, ')
-          ..write('diameterMm: $diameterMm, ')
-          ..write('coilDiameterMm: $coilDiameterMm, ')
+          ..write('lengthIn: $lengthIn, ')
+          ..write('diameterIn: $diameterIn, ')
+          ..write('coilDiameterIn: $coilDiameterIn, ')
           ..write('loadKg: $loadKg, ')
           ..write('position: $position, ')
           ..write('notes: $notes')
@@ -2787,9 +2789,9 @@ class SpringMeasurement extends DataClass
   int get hashCode => Object.hash(
     id,
     productId,
-    lengthMm,
-    diameterMm,
-    coilDiameterMm,
+    lengthIn,
+    diameterIn,
+    coilDiameterIn,
     loadKg,
     position,
     notes,
@@ -2800,9 +2802,9 @@ class SpringMeasurement extends DataClass
       (other is SpringMeasurement &&
           other.id == this.id &&
           other.productId == this.productId &&
-          other.lengthMm == this.lengthMm &&
-          other.diameterMm == this.diameterMm &&
-          other.coilDiameterMm == this.coilDiameterMm &&
+          other.lengthIn == this.lengthIn &&
+          other.diameterIn == this.diameterIn &&
+          other.coilDiameterIn == this.coilDiameterIn &&
           other.loadKg == this.loadKg &&
           other.position == this.position &&
           other.notes == this.notes);
@@ -2811,18 +2813,18 @@ class SpringMeasurement extends DataClass
 class SpringMeasurementsCompanion extends UpdateCompanion<SpringMeasurement> {
   final Value<int> id;
   final Value<int> productId;
-  final Value<double> lengthMm;
-  final Value<double> diameterMm;
-  final Value<double?> coilDiameterMm;
+  final Value<double> lengthIn;
+  final Value<double?> diameterIn;
+  final Value<double?> coilDiameterIn;
   final Value<double?> loadKg;
   final Value<String> position;
   final Value<String> notes;
   const SpringMeasurementsCompanion({
     this.id = const Value.absent(),
     this.productId = const Value.absent(),
-    this.lengthMm = const Value.absent(),
-    this.diameterMm = const Value.absent(),
-    this.coilDiameterMm = const Value.absent(),
+    this.lengthIn = const Value.absent(),
+    this.diameterIn = const Value.absent(),
+    this.coilDiameterIn = const Value.absent(),
     this.loadKg = const Value.absent(),
     this.position = const Value.absent(),
     this.notes = const Value.absent(),
@@ -2830,21 +2832,20 @@ class SpringMeasurementsCompanion extends UpdateCompanion<SpringMeasurement> {
   SpringMeasurementsCompanion.insert({
     this.id = const Value.absent(),
     required int productId,
-    required double lengthMm,
-    required double diameterMm,
-    this.coilDiameterMm = const Value.absent(),
+    required double lengthIn,
+    this.diameterIn = const Value.absent(),
+    this.coilDiameterIn = const Value.absent(),
     this.loadKg = const Value.absent(),
     this.position = const Value.absent(),
     this.notes = const Value.absent(),
   }) : productId = Value(productId),
-       lengthMm = Value(lengthMm),
-       diameterMm = Value(diameterMm);
+       lengthIn = Value(lengthIn);
   static Insertable<SpringMeasurement> custom({
     Expression<int>? id,
     Expression<int>? productId,
-    Expression<double>? lengthMm,
-    Expression<double>? diameterMm,
-    Expression<double>? coilDiameterMm,
+    Expression<double>? lengthIn,
+    Expression<double>? diameterIn,
+    Expression<double>? coilDiameterIn,
     Expression<double>? loadKg,
     Expression<String>? position,
     Expression<String>? notes,
@@ -2852,9 +2853,9 @@ class SpringMeasurementsCompanion extends UpdateCompanion<SpringMeasurement> {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (productId != null) 'product_id': productId,
-      if (lengthMm != null) 'length_mm': lengthMm,
-      if (diameterMm != null) 'diameter_mm': diameterMm,
-      if (coilDiameterMm != null) 'coil_diameter_mm': coilDiameterMm,
+      if (lengthIn != null) 'length_in': lengthIn,
+      if (diameterIn != null) 'diameter_in': diameterIn,
+      if (coilDiameterIn != null) 'coil_diameter_in': coilDiameterIn,
       if (loadKg != null) 'load_kg': loadKg,
       if (position != null) 'position': position,
       if (notes != null) 'notes': notes,
@@ -2864,9 +2865,9 @@ class SpringMeasurementsCompanion extends UpdateCompanion<SpringMeasurement> {
   SpringMeasurementsCompanion copyWith({
     Value<int>? id,
     Value<int>? productId,
-    Value<double>? lengthMm,
-    Value<double>? diameterMm,
-    Value<double?>? coilDiameterMm,
+    Value<double>? lengthIn,
+    Value<double?>? diameterIn,
+    Value<double?>? coilDiameterIn,
     Value<double?>? loadKg,
     Value<String>? position,
     Value<String>? notes,
@@ -2874,9 +2875,9 @@ class SpringMeasurementsCompanion extends UpdateCompanion<SpringMeasurement> {
     return SpringMeasurementsCompanion(
       id: id ?? this.id,
       productId: productId ?? this.productId,
-      lengthMm: lengthMm ?? this.lengthMm,
-      diameterMm: diameterMm ?? this.diameterMm,
-      coilDiameterMm: coilDiameterMm ?? this.coilDiameterMm,
+      lengthIn: lengthIn ?? this.lengthIn,
+      diameterIn: diameterIn ?? this.diameterIn,
+      coilDiameterIn: coilDiameterIn ?? this.coilDiameterIn,
       loadKg: loadKg ?? this.loadKg,
       position: position ?? this.position,
       notes: notes ?? this.notes,
@@ -2892,14 +2893,14 @@ class SpringMeasurementsCompanion extends UpdateCompanion<SpringMeasurement> {
     if (productId.present) {
       map['product_id'] = Variable<int>(productId.value);
     }
-    if (lengthMm.present) {
-      map['length_mm'] = Variable<double>(lengthMm.value);
+    if (lengthIn.present) {
+      map['length_in'] = Variable<double>(lengthIn.value);
     }
-    if (diameterMm.present) {
-      map['diameter_mm'] = Variable<double>(diameterMm.value);
+    if (diameterIn.present) {
+      map['diameter_in'] = Variable<double>(diameterIn.value);
     }
-    if (coilDiameterMm.present) {
-      map['coil_diameter_mm'] = Variable<double>(coilDiameterMm.value);
+    if (coilDiameterIn.present) {
+      map['coil_diameter_in'] = Variable<double>(coilDiameterIn.value);
     }
     if (loadKg.present) {
       map['load_kg'] = Variable<double>(loadKg.value);
@@ -2918,9 +2919,9 @@ class SpringMeasurementsCompanion extends UpdateCompanion<SpringMeasurement> {
     return (StringBuffer('SpringMeasurementsCompanion(')
           ..write('id: $id, ')
           ..write('productId: $productId, ')
-          ..write('lengthMm: $lengthMm, ')
-          ..write('diameterMm: $diameterMm, ')
-          ..write('coilDiameterMm: $coilDiameterMm, ')
+          ..write('lengthIn: $lengthIn, ')
+          ..write('diameterIn: $diameterIn, ')
+          ..write('coilDiameterIn: $coilDiameterIn, ')
           ..write('loadKg: $loadKg, ')
           ..write('position: $position, ')
           ..write('notes: $notes')
@@ -2974,34 +2975,34 @@ class $VehicleSpringSpecsTable extends VehicleSpringSpecs
     requiredDuringInsert: false,
     defaultValue: const Constant('ambas'),
   );
-  static const VerificationMeta _lengthMmMeta = const VerificationMeta(
-    'lengthMm',
+  static const VerificationMeta _lengthInMeta = const VerificationMeta(
+    'lengthIn',
   );
   @override
-  late final GeneratedColumn<double> lengthMm = GeneratedColumn<double>(
-    'length_mm',
+  late final GeneratedColumn<double> lengthIn = GeneratedColumn<double>(
+    'length_in',
     aliasedName,
     false,
     type: DriftSqlType.double,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _diameterMmMeta = const VerificationMeta(
-    'diameterMm',
+  static const VerificationMeta _diameterInMeta = const VerificationMeta(
+    'diameterIn',
   );
   @override
-  late final GeneratedColumn<double> diameterMm = GeneratedColumn<double>(
-    'diameter_mm',
+  late final GeneratedColumn<double> diameterIn = GeneratedColumn<double>(
+    'diameter_in',
     aliasedName,
-    false,
+    true,
     type: DriftSqlType.double,
-    requiredDuringInsert: true,
+    requiredDuringInsert: false,
   );
-  static const VerificationMeta _coilDiameterMmMeta = const VerificationMeta(
-    'coilDiameterMm',
+  static const VerificationMeta _coilDiameterInMeta = const VerificationMeta(
+    'coilDiameterIn',
   );
   @override
-  late final GeneratedColumn<double> coilDiameterMm = GeneratedColumn<double>(
-    'coil_diameter_mm',
+  late final GeneratedColumn<double> coilDiameterIn = GeneratedColumn<double>(
+    'coil_diameter_in',
     aliasedName,
     true,
     type: DriftSqlType.double,
@@ -3043,9 +3044,9 @@ class $VehicleSpringSpecsTable extends VehicleSpringSpecs
     id,
     vehicleModelId,
     position,
-    lengthMm,
-    diameterMm,
-    coilDiameterMm,
+    lengthIn,
+    diameterIn,
+    coilDiameterIn,
     loadKg,
     tolerancePct,
     notes,
@@ -3082,28 +3083,26 @@ class $VehicleSpringSpecsTable extends VehicleSpringSpecs
         position.isAcceptableOrUnknown(data['position']!, _positionMeta),
       );
     }
-    if (data.containsKey('length_mm')) {
+    if (data.containsKey('length_in')) {
       context.handle(
-        _lengthMmMeta,
-        lengthMm.isAcceptableOrUnknown(data['length_mm']!, _lengthMmMeta),
+        _lengthInMeta,
+        lengthIn.isAcceptableOrUnknown(data['length_in']!, _lengthInMeta),
       );
     } else if (isInserting) {
-      context.missing(_lengthMmMeta);
+      context.missing(_lengthInMeta);
     }
-    if (data.containsKey('diameter_mm')) {
+    if (data.containsKey('diameter_in')) {
       context.handle(
-        _diameterMmMeta,
-        diameterMm.isAcceptableOrUnknown(data['diameter_mm']!, _diameterMmMeta),
+        _diameterInMeta,
+        diameterIn.isAcceptableOrUnknown(data['diameter_in']!, _diameterInMeta),
       );
-    } else if (isInserting) {
-      context.missing(_diameterMmMeta);
     }
-    if (data.containsKey('coil_diameter_mm')) {
+    if (data.containsKey('coil_diameter_in')) {
       context.handle(
-        _coilDiameterMmMeta,
-        coilDiameterMm.isAcceptableOrUnknown(
-          data['coil_diameter_mm']!,
-          _coilDiameterMmMeta,
+        _coilDiameterInMeta,
+        coilDiameterIn.isAcceptableOrUnknown(
+          data['coil_diameter_in']!,
+          _coilDiameterInMeta,
         ),
       );
     }
@@ -3149,17 +3148,17 @@ class $VehicleSpringSpecsTable extends VehicleSpringSpecs
         DriftSqlType.string,
         data['${effectivePrefix}position'],
       )!,
-      lengthMm: attachedDatabase.typeMapping.read(
+      lengthIn: attachedDatabase.typeMapping.read(
         DriftSqlType.double,
-        data['${effectivePrefix}length_mm'],
+        data['${effectivePrefix}length_in'],
       )!,
-      diameterMm: attachedDatabase.typeMapping.read(
+      diameterIn: attachedDatabase.typeMapping.read(
         DriftSqlType.double,
-        data['${effectivePrefix}diameter_mm'],
-      )!,
-      coilDiameterMm: attachedDatabase.typeMapping.read(
+        data['${effectivePrefix}diameter_in'],
+      ),
+      coilDiameterIn: attachedDatabase.typeMapping.read(
         DriftSqlType.double,
-        data['${effectivePrefix}coil_diameter_mm'],
+        data['${effectivePrefix}coil_diameter_in'],
       ),
       loadKg: attachedDatabase.typeMapping.read(
         DriftSqlType.double,
@@ -3187,9 +3186,9 @@ class VehicleSpringSpec extends DataClass
   final int id;
   final int vehicleModelId;
   final String position;
-  final double lengthMm;
-  final double diameterMm;
-  final double? coilDiameterMm;
+  final double lengthIn;
+  final double? diameterIn;
+  final double? coilDiameterIn;
   final double? loadKg;
   final double tolerancePct;
   final String notes;
@@ -3197,9 +3196,9 @@ class VehicleSpringSpec extends DataClass
     required this.id,
     required this.vehicleModelId,
     required this.position,
-    required this.lengthMm,
-    required this.diameterMm,
-    this.coilDiameterMm,
+    required this.lengthIn,
+    this.diameterIn,
+    this.coilDiameterIn,
     this.loadKg,
     required this.tolerancePct,
     required this.notes,
@@ -3210,10 +3209,12 @@ class VehicleSpringSpec extends DataClass
     map['id'] = Variable<int>(id);
     map['vehicle_model_id'] = Variable<int>(vehicleModelId);
     map['position'] = Variable<String>(position);
-    map['length_mm'] = Variable<double>(lengthMm);
-    map['diameter_mm'] = Variable<double>(diameterMm);
-    if (!nullToAbsent || coilDiameterMm != null) {
-      map['coil_diameter_mm'] = Variable<double>(coilDiameterMm);
+    map['length_in'] = Variable<double>(lengthIn);
+    if (!nullToAbsent || diameterIn != null) {
+      map['diameter_in'] = Variable<double>(diameterIn);
+    }
+    if (!nullToAbsent || coilDiameterIn != null) {
+      map['coil_diameter_in'] = Variable<double>(coilDiameterIn);
     }
     if (!nullToAbsent || loadKg != null) {
       map['load_kg'] = Variable<double>(loadKg);
@@ -3228,11 +3229,13 @@ class VehicleSpringSpec extends DataClass
       id: Value(id),
       vehicleModelId: Value(vehicleModelId),
       position: Value(position),
-      lengthMm: Value(lengthMm),
-      diameterMm: Value(diameterMm),
-      coilDiameterMm: coilDiameterMm == null && nullToAbsent
+      lengthIn: Value(lengthIn),
+      diameterIn: diameterIn == null && nullToAbsent
           ? const Value.absent()
-          : Value(coilDiameterMm),
+          : Value(diameterIn),
+      coilDiameterIn: coilDiameterIn == null && nullToAbsent
+          ? const Value.absent()
+          : Value(coilDiameterIn),
       loadKg: loadKg == null && nullToAbsent
           ? const Value.absent()
           : Value(loadKg),
@@ -3250,9 +3253,9 @@ class VehicleSpringSpec extends DataClass
       id: serializer.fromJson<int>(json['id']),
       vehicleModelId: serializer.fromJson<int>(json['vehicleModelId']),
       position: serializer.fromJson<String>(json['position']),
-      lengthMm: serializer.fromJson<double>(json['lengthMm']),
-      diameterMm: serializer.fromJson<double>(json['diameterMm']),
-      coilDiameterMm: serializer.fromJson<double?>(json['coilDiameterMm']),
+      lengthIn: serializer.fromJson<double>(json['lengthIn']),
+      diameterIn: serializer.fromJson<double?>(json['diameterIn']),
+      coilDiameterIn: serializer.fromJson<double?>(json['coilDiameterIn']),
       loadKg: serializer.fromJson<double?>(json['loadKg']),
       tolerancePct: serializer.fromJson<double>(json['tolerancePct']),
       notes: serializer.fromJson<String>(json['notes']),
@@ -3265,9 +3268,9 @@ class VehicleSpringSpec extends DataClass
       'id': serializer.toJson<int>(id),
       'vehicleModelId': serializer.toJson<int>(vehicleModelId),
       'position': serializer.toJson<String>(position),
-      'lengthMm': serializer.toJson<double>(lengthMm),
-      'diameterMm': serializer.toJson<double>(diameterMm),
-      'coilDiameterMm': serializer.toJson<double?>(coilDiameterMm),
+      'lengthIn': serializer.toJson<double>(lengthIn),
+      'diameterIn': serializer.toJson<double?>(diameterIn),
+      'coilDiameterIn': serializer.toJson<double?>(coilDiameterIn),
       'loadKg': serializer.toJson<double?>(loadKg),
       'tolerancePct': serializer.toJson<double>(tolerancePct),
       'notes': serializer.toJson<String>(notes),
@@ -3278,9 +3281,9 @@ class VehicleSpringSpec extends DataClass
     int? id,
     int? vehicleModelId,
     String? position,
-    double? lengthMm,
-    double? diameterMm,
-    Value<double?> coilDiameterMm = const Value.absent(),
+    double? lengthIn,
+    Value<double?> diameterIn = const Value.absent(),
+    Value<double?> coilDiameterIn = const Value.absent(),
     Value<double?> loadKg = const Value.absent(),
     double? tolerancePct,
     String? notes,
@@ -3288,11 +3291,11 @@ class VehicleSpringSpec extends DataClass
     id: id ?? this.id,
     vehicleModelId: vehicleModelId ?? this.vehicleModelId,
     position: position ?? this.position,
-    lengthMm: lengthMm ?? this.lengthMm,
-    diameterMm: diameterMm ?? this.diameterMm,
-    coilDiameterMm: coilDiameterMm.present
-        ? coilDiameterMm.value
-        : this.coilDiameterMm,
+    lengthIn: lengthIn ?? this.lengthIn,
+    diameterIn: diameterIn.present ? diameterIn.value : this.diameterIn,
+    coilDiameterIn: coilDiameterIn.present
+        ? coilDiameterIn.value
+        : this.coilDiameterIn,
     loadKg: loadKg.present ? loadKg.value : this.loadKg,
     tolerancePct: tolerancePct ?? this.tolerancePct,
     notes: notes ?? this.notes,
@@ -3304,13 +3307,13 @@ class VehicleSpringSpec extends DataClass
           ? data.vehicleModelId.value
           : this.vehicleModelId,
       position: data.position.present ? data.position.value : this.position,
-      lengthMm: data.lengthMm.present ? data.lengthMm.value : this.lengthMm,
-      diameterMm: data.diameterMm.present
-          ? data.diameterMm.value
-          : this.diameterMm,
-      coilDiameterMm: data.coilDiameterMm.present
-          ? data.coilDiameterMm.value
-          : this.coilDiameterMm,
+      lengthIn: data.lengthIn.present ? data.lengthIn.value : this.lengthIn,
+      diameterIn: data.diameterIn.present
+          ? data.diameterIn.value
+          : this.diameterIn,
+      coilDiameterIn: data.coilDiameterIn.present
+          ? data.coilDiameterIn.value
+          : this.coilDiameterIn,
       loadKg: data.loadKg.present ? data.loadKg.value : this.loadKg,
       tolerancePct: data.tolerancePct.present
           ? data.tolerancePct.value
@@ -3325,9 +3328,9 @@ class VehicleSpringSpec extends DataClass
           ..write('id: $id, ')
           ..write('vehicleModelId: $vehicleModelId, ')
           ..write('position: $position, ')
-          ..write('lengthMm: $lengthMm, ')
-          ..write('diameterMm: $diameterMm, ')
-          ..write('coilDiameterMm: $coilDiameterMm, ')
+          ..write('lengthIn: $lengthIn, ')
+          ..write('diameterIn: $diameterIn, ')
+          ..write('coilDiameterIn: $coilDiameterIn, ')
           ..write('loadKg: $loadKg, ')
           ..write('tolerancePct: $tolerancePct, ')
           ..write('notes: $notes')
@@ -3340,9 +3343,9 @@ class VehicleSpringSpec extends DataClass
     id,
     vehicleModelId,
     position,
-    lengthMm,
-    diameterMm,
-    coilDiameterMm,
+    lengthIn,
+    diameterIn,
+    coilDiameterIn,
     loadKg,
     tolerancePct,
     notes,
@@ -3354,9 +3357,9 @@ class VehicleSpringSpec extends DataClass
           other.id == this.id &&
           other.vehicleModelId == this.vehicleModelId &&
           other.position == this.position &&
-          other.lengthMm == this.lengthMm &&
-          other.diameterMm == this.diameterMm &&
-          other.coilDiameterMm == this.coilDiameterMm &&
+          other.lengthIn == this.lengthIn &&
+          other.diameterIn == this.diameterIn &&
+          other.coilDiameterIn == this.coilDiameterIn &&
           other.loadKg == this.loadKg &&
           other.tolerancePct == this.tolerancePct &&
           other.notes == this.notes);
@@ -3366,9 +3369,9 @@ class VehicleSpringSpecsCompanion extends UpdateCompanion<VehicleSpringSpec> {
   final Value<int> id;
   final Value<int> vehicleModelId;
   final Value<String> position;
-  final Value<double> lengthMm;
-  final Value<double> diameterMm;
-  final Value<double?> coilDiameterMm;
+  final Value<double> lengthIn;
+  final Value<double?> diameterIn;
+  final Value<double?> coilDiameterIn;
   final Value<double?> loadKg;
   final Value<double> tolerancePct;
   final Value<String> notes;
@@ -3376,9 +3379,9 @@ class VehicleSpringSpecsCompanion extends UpdateCompanion<VehicleSpringSpec> {
     this.id = const Value.absent(),
     this.vehicleModelId = const Value.absent(),
     this.position = const Value.absent(),
-    this.lengthMm = const Value.absent(),
-    this.diameterMm = const Value.absent(),
-    this.coilDiameterMm = const Value.absent(),
+    this.lengthIn = const Value.absent(),
+    this.diameterIn = const Value.absent(),
+    this.coilDiameterIn = const Value.absent(),
     this.loadKg = const Value.absent(),
     this.tolerancePct = const Value.absent(),
     this.notes = const Value.absent(),
@@ -3387,22 +3390,21 @@ class VehicleSpringSpecsCompanion extends UpdateCompanion<VehicleSpringSpec> {
     this.id = const Value.absent(),
     required int vehicleModelId,
     this.position = const Value.absent(),
-    required double lengthMm,
-    required double diameterMm,
-    this.coilDiameterMm = const Value.absent(),
+    required double lengthIn,
+    this.diameterIn = const Value.absent(),
+    this.coilDiameterIn = const Value.absent(),
     this.loadKg = const Value.absent(),
     this.tolerancePct = const Value.absent(),
     this.notes = const Value.absent(),
   }) : vehicleModelId = Value(vehicleModelId),
-       lengthMm = Value(lengthMm),
-       diameterMm = Value(diameterMm);
+       lengthIn = Value(lengthIn);
   static Insertable<VehicleSpringSpec> custom({
     Expression<int>? id,
     Expression<int>? vehicleModelId,
     Expression<String>? position,
-    Expression<double>? lengthMm,
-    Expression<double>? diameterMm,
-    Expression<double>? coilDiameterMm,
+    Expression<double>? lengthIn,
+    Expression<double>? diameterIn,
+    Expression<double>? coilDiameterIn,
     Expression<double>? loadKg,
     Expression<double>? tolerancePct,
     Expression<String>? notes,
@@ -3411,9 +3413,9 @@ class VehicleSpringSpecsCompanion extends UpdateCompanion<VehicleSpringSpec> {
       if (id != null) 'id': id,
       if (vehicleModelId != null) 'vehicle_model_id': vehicleModelId,
       if (position != null) 'position': position,
-      if (lengthMm != null) 'length_mm': lengthMm,
-      if (diameterMm != null) 'diameter_mm': diameterMm,
-      if (coilDiameterMm != null) 'coil_diameter_mm': coilDiameterMm,
+      if (lengthIn != null) 'length_in': lengthIn,
+      if (diameterIn != null) 'diameter_in': diameterIn,
+      if (coilDiameterIn != null) 'coil_diameter_in': coilDiameterIn,
       if (loadKg != null) 'load_kg': loadKg,
       if (tolerancePct != null) 'tolerance_pct': tolerancePct,
       if (notes != null) 'notes': notes,
@@ -3424,9 +3426,9 @@ class VehicleSpringSpecsCompanion extends UpdateCompanion<VehicleSpringSpec> {
     Value<int>? id,
     Value<int>? vehicleModelId,
     Value<String>? position,
-    Value<double>? lengthMm,
-    Value<double>? diameterMm,
-    Value<double?>? coilDiameterMm,
+    Value<double>? lengthIn,
+    Value<double?>? diameterIn,
+    Value<double?>? coilDiameterIn,
     Value<double?>? loadKg,
     Value<double>? tolerancePct,
     Value<String>? notes,
@@ -3435,9 +3437,9 @@ class VehicleSpringSpecsCompanion extends UpdateCompanion<VehicleSpringSpec> {
       id: id ?? this.id,
       vehicleModelId: vehicleModelId ?? this.vehicleModelId,
       position: position ?? this.position,
-      lengthMm: lengthMm ?? this.lengthMm,
-      diameterMm: diameterMm ?? this.diameterMm,
-      coilDiameterMm: coilDiameterMm ?? this.coilDiameterMm,
+      lengthIn: lengthIn ?? this.lengthIn,
+      diameterIn: diameterIn ?? this.diameterIn,
+      coilDiameterIn: coilDiameterIn ?? this.coilDiameterIn,
       loadKg: loadKg ?? this.loadKg,
       tolerancePct: tolerancePct ?? this.tolerancePct,
       notes: notes ?? this.notes,
@@ -3456,14 +3458,14 @@ class VehicleSpringSpecsCompanion extends UpdateCompanion<VehicleSpringSpec> {
     if (position.present) {
       map['position'] = Variable<String>(position.value);
     }
-    if (lengthMm.present) {
-      map['length_mm'] = Variable<double>(lengthMm.value);
+    if (lengthIn.present) {
+      map['length_in'] = Variable<double>(lengthIn.value);
     }
-    if (diameterMm.present) {
-      map['diameter_mm'] = Variable<double>(diameterMm.value);
+    if (diameterIn.present) {
+      map['diameter_in'] = Variable<double>(diameterIn.value);
     }
-    if (coilDiameterMm.present) {
-      map['coil_diameter_mm'] = Variable<double>(coilDiameterMm.value);
+    if (coilDiameterIn.present) {
+      map['coil_diameter_in'] = Variable<double>(coilDiameterIn.value);
     }
     if (loadKg.present) {
       map['load_kg'] = Variable<double>(loadKg.value);
@@ -3483,9 +3485,9 @@ class VehicleSpringSpecsCompanion extends UpdateCompanion<VehicleSpringSpec> {
           ..write('id: $id, ')
           ..write('vehicleModelId: $vehicleModelId, ')
           ..write('position: $position, ')
-          ..write('lengthMm: $lengthMm, ')
-          ..write('diameterMm: $diameterMm, ')
-          ..write('coilDiameterMm: $coilDiameterMm, ')
+          ..write('lengthIn: $lengthIn, ')
+          ..write('diameterIn: $diameterIn, ')
+          ..write('coilDiameterIn: $coilDiameterIn, ')
           ..write('loadKg: $loadKg, ')
           ..write('tolerancePct: $tolerancePct, ')
           ..write('notes: $notes')
@@ -10365,9 +10367,9 @@ typedef $$SpringMeasurementsTableCreateCompanionBuilder =
     SpringMeasurementsCompanion Function({
       Value<int> id,
       required int productId,
-      required double lengthMm,
-      required double diameterMm,
-      Value<double?> coilDiameterMm,
+      required double lengthIn,
+      Value<double?> diameterIn,
+      Value<double?> coilDiameterIn,
       Value<double?> loadKg,
       Value<String> position,
       Value<String> notes,
@@ -10376,9 +10378,9 @@ typedef $$SpringMeasurementsTableUpdateCompanionBuilder =
     SpringMeasurementsCompanion Function({
       Value<int> id,
       Value<int> productId,
-      Value<double> lengthMm,
-      Value<double> diameterMm,
-      Value<double?> coilDiameterMm,
+      Value<double> lengthIn,
+      Value<double?> diameterIn,
+      Value<double?> coilDiameterIn,
       Value<double?> loadKg,
       Value<String> position,
       Value<String> notes,
@@ -10431,18 +10433,18 @@ class $$SpringMeasurementsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<double> get lengthMm => $composableBuilder(
-    column: $table.lengthMm,
+  ColumnFilters<double> get lengthIn => $composableBuilder(
+    column: $table.lengthIn,
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<double> get diameterMm => $composableBuilder(
-    column: $table.diameterMm,
+  ColumnFilters<double> get diameterIn => $composableBuilder(
+    column: $table.diameterIn,
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<double> get coilDiameterMm => $composableBuilder(
-    column: $table.coilDiameterMm,
+  ColumnFilters<double> get coilDiameterIn => $composableBuilder(
+    column: $table.coilDiameterIn,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -10499,18 +10501,18 @@ class $$SpringMeasurementsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<double> get lengthMm => $composableBuilder(
-    column: $table.lengthMm,
+  ColumnOrderings<double> get lengthIn => $composableBuilder(
+    column: $table.lengthIn,
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<double> get diameterMm => $composableBuilder(
-    column: $table.diameterMm,
+  ColumnOrderings<double> get diameterIn => $composableBuilder(
+    column: $table.diameterIn,
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<double> get coilDiameterMm => $composableBuilder(
-    column: $table.coilDiameterMm,
+  ColumnOrderings<double> get coilDiameterIn => $composableBuilder(
+    column: $table.coilDiameterIn,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -10565,16 +10567,16 @@ class $$SpringMeasurementsTableAnnotationComposer
   GeneratedColumn<int> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
 
-  GeneratedColumn<double> get lengthMm =>
-      $composableBuilder(column: $table.lengthMm, builder: (column) => column);
+  GeneratedColumn<double> get lengthIn =>
+      $composableBuilder(column: $table.lengthIn, builder: (column) => column);
 
-  GeneratedColumn<double> get diameterMm => $composableBuilder(
-    column: $table.diameterMm,
+  GeneratedColumn<double> get diameterIn => $composableBuilder(
+    column: $table.diameterIn,
     builder: (column) => column,
   );
 
-  GeneratedColumn<double> get coilDiameterMm => $composableBuilder(
-    column: $table.coilDiameterMm,
+  GeneratedColumn<double> get coilDiameterIn => $composableBuilder(
+    column: $table.coilDiameterIn,
     builder: (column) => column,
   );
 
@@ -10646,18 +10648,18 @@ class $$SpringMeasurementsTableTableManager
               ({
                 Value<int> id = const Value.absent(),
                 Value<int> productId = const Value.absent(),
-                Value<double> lengthMm = const Value.absent(),
-                Value<double> diameterMm = const Value.absent(),
-                Value<double?> coilDiameterMm = const Value.absent(),
+                Value<double> lengthIn = const Value.absent(),
+                Value<double?> diameterIn = const Value.absent(),
+                Value<double?> coilDiameterIn = const Value.absent(),
                 Value<double?> loadKg = const Value.absent(),
                 Value<String> position = const Value.absent(),
                 Value<String> notes = const Value.absent(),
               }) => SpringMeasurementsCompanion(
                 id: id,
                 productId: productId,
-                lengthMm: lengthMm,
-                diameterMm: diameterMm,
-                coilDiameterMm: coilDiameterMm,
+                lengthIn: lengthIn,
+                diameterIn: diameterIn,
+                coilDiameterIn: coilDiameterIn,
                 loadKg: loadKg,
                 position: position,
                 notes: notes,
@@ -10666,18 +10668,18 @@ class $$SpringMeasurementsTableTableManager
               ({
                 Value<int> id = const Value.absent(),
                 required int productId,
-                required double lengthMm,
-                required double diameterMm,
-                Value<double?> coilDiameterMm = const Value.absent(),
+                required double lengthIn,
+                Value<double?> diameterIn = const Value.absent(),
+                Value<double?> coilDiameterIn = const Value.absent(),
                 Value<double?> loadKg = const Value.absent(),
                 Value<String> position = const Value.absent(),
                 Value<String> notes = const Value.absent(),
               }) => SpringMeasurementsCompanion.insert(
                 id: id,
                 productId: productId,
-                lengthMm: lengthMm,
-                diameterMm: diameterMm,
-                coilDiameterMm: coilDiameterMm,
+                lengthIn: lengthIn,
+                diameterIn: diameterIn,
+                coilDiameterIn: coilDiameterIn,
                 loadKg: loadKg,
                 position: position,
                 notes: notes,
@@ -10756,9 +10758,9 @@ typedef $$VehicleSpringSpecsTableCreateCompanionBuilder =
       Value<int> id,
       required int vehicleModelId,
       Value<String> position,
-      required double lengthMm,
-      required double diameterMm,
-      Value<double?> coilDiameterMm,
+      required double lengthIn,
+      Value<double?> diameterIn,
+      Value<double?> coilDiameterIn,
       Value<double?> loadKg,
       Value<double> tolerancePct,
       Value<String> notes,
@@ -10768,9 +10770,9 @@ typedef $$VehicleSpringSpecsTableUpdateCompanionBuilder =
       Value<int> id,
       Value<int> vehicleModelId,
       Value<String> position,
-      Value<double> lengthMm,
-      Value<double> diameterMm,
-      Value<double?> coilDiameterMm,
+      Value<double> lengthIn,
+      Value<double?> diameterIn,
+      Value<double?> coilDiameterIn,
       Value<double?> loadKg,
       Value<double> tolerancePct,
       Value<String> notes,
@@ -10831,18 +10833,18 @@ class $$VehicleSpringSpecsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<double> get lengthMm => $composableBuilder(
-    column: $table.lengthMm,
+  ColumnFilters<double> get lengthIn => $composableBuilder(
+    column: $table.lengthIn,
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<double> get diameterMm => $composableBuilder(
-    column: $table.diameterMm,
+  ColumnFilters<double> get diameterIn => $composableBuilder(
+    column: $table.diameterIn,
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<double> get coilDiameterMm => $composableBuilder(
-    column: $table.coilDiameterMm,
+  ColumnFilters<double> get coilDiameterIn => $composableBuilder(
+    column: $table.coilDiameterIn,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -10904,18 +10906,18 @@ class $$VehicleSpringSpecsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<double> get lengthMm => $composableBuilder(
-    column: $table.lengthMm,
+  ColumnOrderings<double> get lengthIn => $composableBuilder(
+    column: $table.lengthIn,
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<double> get diameterMm => $composableBuilder(
-    column: $table.diameterMm,
+  ColumnOrderings<double> get diameterIn => $composableBuilder(
+    column: $table.diameterIn,
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<double> get coilDiameterMm => $composableBuilder(
-    column: $table.coilDiameterMm,
+  ColumnOrderings<double> get coilDiameterIn => $composableBuilder(
+    column: $table.coilDiameterIn,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -10973,16 +10975,16 @@ class $$VehicleSpringSpecsTableAnnotationComposer
   GeneratedColumn<String> get position =>
       $composableBuilder(column: $table.position, builder: (column) => column);
 
-  GeneratedColumn<double> get lengthMm =>
-      $composableBuilder(column: $table.lengthMm, builder: (column) => column);
+  GeneratedColumn<double> get lengthIn =>
+      $composableBuilder(column: $table.lengthIn, builder: (column) => column);
 
-  GeneratedColumn<double> get diameterMm => $composableBuilder(
-    column: $table.diameterMm,
+  GeneratedColumn<double> get diameterIn => $composableBuilder(
+    column: $table.diameterIn,
     builder: (column) => column,
   );
 
-  GeneratedColumn<double> get coilDiameterMm => $composableBuilder(
-    column: $table.coilDiameterMm,
+  GeneratedColumn<double> get coilDiameterIn => $composableBuilder(
+    column: $table.coilDiameterIn,
     builder: (column) => column,
   );
 
@@ -11057,9 +11059,9 @@ class $$VehicleSpringSpecsTableTableManager
                 Value<int> id = const Value.absent(),
                 Value<int> vehicleModelId = const Value.absent(),
                 Value<String> position = const Value.absent(),
-                Value<double> lengthMm = const Value.absent(),
-                Value<double> diameterMm = const Value.absent(),
-                Value<double?> coilDiameterMm = const Value.absent(),
+                Value<double> lengthIn = const Value.absent(),
+                Value<double?> diameterIn = const Value.absent(),
+                Value<double?> coilDiameterIn = const Value.absent(),
                 Value<double?> loadKg = const Value.absent(),
                 Value<double> tolerancePct = const Value.absent(),
                 Value<String> notes = const Value.absent(),
@@ -11067,9 +11069,9 @@ class $$VehicleSpringSpecsTableTableManager
                 id: id,
                 vehicleModelId: vehicleModelId,
                 position: position,
-                lengthMm: lengthMm,
-                diameterMm: diameterMm,
-                coilDiameterMm: coilDiameterMm,
+                lengthIn: lengthIn,
+                diameterIn: diameterIn,
+                coilDiameterIn: coilDiameterIn,
                 loadKg: loadKg,
                 tolerancePct: tolerancePct,
                 notes: notes,
@@ -11079,9 +11081,9 @@ class $$VehicleSpringSpecsTableTableManager
                 Value<int> id = const Value.absent(),
                 required int vehicleModelId,
                 Value<String> position = const Value.absent(),
-                required double lengthMm,
-                required double diameterMm,
-                Value<double?> coilDiameterMm = const Value.absent(),
+                required double lengthIn,
+                Value<double?> diameterIn = const Value.absent(),
+                Value<double?> coilDiameterIn = const Value.absent(),
                 Value<double?> loadKg = const Value.absent(),
                 Value<double> tolerancePct = const Value.absent(),
                 Value<String> notes = const Value.absent(),
@@ -11089,9 +11091,9 @@ class $$VehicleSpringSpecsTableTableManager
                 id: id,
                 vehicleModelId: vehicleModelId,
                 position: position,
-                lengthMm: lengthMm,
-                diameterMm: diameterMm,
-                coilDiameterMm: coilDiameterMm,
+                lengthIn: lengthIn,
+                diameterIn: diameterIn,
+                coilDiameterIn: coilDiameterIn,
                 loadKg: loadKg,
                 tolerancePct: tolerancePct,
                 notes: notes,
